@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-17T20:05:24.876Z",
+  "note": "Year-level context only. Not anniversary-precise. Empty for years without curated entries.",
+  "yearContext": [
+    {
+      "year": 1969,
+      "title": "Apollo 11 lands on the Moon",
+      "summary": "Neil Armstrong and Buzz Aldrin became the first humans to walk on the Moon (July 1969).",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Apollo_11"
+    },
+    {
+      "year": 1989,
+      "title": "Fall of the Berlin Wall",
+      "summary": "The Berlin Wall opened in November 1989, a defining moment in the end of the Cold War in Europe.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Berlin_Wall"
+    },
+    {
+      "year": 1991,
+      "title": "World Wide Web goes public",
+      "summary": "CERN made the World Wide Web project publicly available in 1991, accelerating the modern internet.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/World_Wide_Web"
+    },
+    {
+      "year": 2001,
+      "title": "Wikipedia launches",
+      "summary": "Wikipedia, a free collaborative encyclopedia, launched in January 2001.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Wikipedia"
+    },
+    {
+      "year": 2007,
+      "title": "First iPhone announced",
+      "summary": "Apple announced the iPhone in January 2007, accelerating the smartphone era.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/IPhone_(1st_generation)"
+    },
+    {
+      "year": 2020,
+      "title": "COVID-19 declared a pandemic",
+      "summary": "The World Health Organization characterized COVID-19 as a pandemic in March 2020.",
+      "sourceUrl": "https://en.wikipedia.org/wiki/COVID-19_pandemic"
+    }
+  ]
+}

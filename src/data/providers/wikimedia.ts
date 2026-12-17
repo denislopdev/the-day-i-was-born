@@ -1,0 +1,105 @@
+import { monthDayPath } from '../../lib/dates'
+import type { HistoryCategory, HistoryItem, HistoryMedia } from '../../types/history'
+import type { HistoryProvider, ProviderResult } from './types'
+
+type WikiPage = {
+  title?: string
+  content_urls?: { desktop?: { page?: string } }
+  thumbnail?: { source?: string }
+  originalimage?: { source?: string }
+}
+
+type WikiEvent = {
+  text?: string
+  year?: number
+  pages?: WikiPage[]
+}
+
+type OnThisDayResponse = {
+  selected?: WikiEvent[]
+  events?: WikiEvent[]
+  births?: WikiEvent[]
+  deaths?: WikiEvent[]
+  holidays?: WikiEvent[]
+}
+
+function mediaFromPage(page?: WikiPage): HistoryMedia | undefined {
+  if (!page?.thumbnail?.source && !page?.originalimage?.source) return undefined
+  return {
+    url: page.originalimage?.source ?? page.thumbnail?.source ?? '',
+    thumbUrl: page.thumbnail?.source,
+    caption: page.title,
+    credit: 'Wikimedia Commons / Wikipedia',
+    license: {
+      name: 'See source page for license',
+      url: page.content_urls?.desktop?.page,
+    },
+    sourcePageUrl: page.content_urls?.desktop?.page,
+  }
+}
+
+function mapEvents(
+  events: WikiEvent[] | undefined,
+  category: HistoryCategory,
+  mm: string,
+  dd: string,
+): HistoryItem[] {
+  if (!events?.length) return []
+  return events.map((event, index) => {
+    const page = event.pages?.[0]
+    const year = typeof event.year === 'number' ? event.year : undefined
+    const title = event.text?.trim() || page?.title || 'Untitled'
+    const id = `wikimedia:${category}:${mm}-${dd}:${year ?? 'x'}:${index}`
+    return {
+      id,
+      title,
+      year,
+      month: Number(mm),
+      day: Number(dd),
+      precision: 'anniversary' as const,
+      category,
+      source: 'Wikimedia On This Day',
+      sourceUrl: page?.content_urls?.desktop?.page,
+      media: mediaFromPage(page),
+    }
+  })
+}
+
+export const wikimediaProvider: HistoryProvider = {
+  id: 'wikimedia-onthisday',
+  async fetchForDate(date: Date): Promise<ProviderResult> {
+    const { mm, dd } = monthDayPath(date)
+    const url = `https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/all/${mm}/${dd}`
+    try {
+      const res = await fetch(url, {
+        headers: {
+          Accept: 'application/json',
+          // Identify the app politely; no API key required for this feed.
+          'Api-User-Agent': 'TheDayIWasBorn/1.0 (https://denislopdev.github.io/the-day-i-was-born/; educational)',
+        },
+      })
+      if (!res.ok) {
+        return {
+          provider: 'wikimedia-onthisday',
+          items: [],
+          error: `HTTP ${res.status}`,
+        }
+      }
+      const data = (await res.json()) as OnThisDayResponse
+      const items = [
+        ...mapEvents(data.selected, 'selected', mm, dd),
+        ...mapEvents(data.events, 'events', mm, dd),
+        ...mapEvents(data.births, 'births', mm, dd),
+        ...mapEvents(data.deaths, 'deaths', mm, dd),
+        ...mapEvents(data.holidays, 'holidays', mm, dd),
+      ]
+      return { provider: 'wikimedia-onthisday', items }
+    } catch (err) {
+      return {
+        provider: 'wikimedia-onthisday',
+        items: [],
+        error: err instanceof Error ? err.message : 'Network error',
+      }
+    }
+  },
+}

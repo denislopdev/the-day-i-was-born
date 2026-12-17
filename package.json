@@ -1,0 +1,43 @@
+{
+  "name": "the-day-i-was-born",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "The Day I Was Born — discover the world on the day you arrived.",
+  "scripts": {
+    "dev": "vite",
+    "prebuild": "tsx scripts/build-offline-data.ts",
+    "build": "tsc -b && vite build",
+    "postbuild": "node scripts/copy-404.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "oxlint",
+    "typecheck": "tsc -b --pretty false",
+    "offline:data": "tsx scripts/build-offline-data.ts"
+  },
+  "dependencies": {
+    "date-fns": "^4.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "happy-dom": "^21.0.4",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.97.0",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}
