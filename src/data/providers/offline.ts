@@ -1,4 +1,5 @@
 import { siteConfig } from '../../config/site'
+import { fetchWithTimeout } from '../../lib/fetch'
 import type { HistoryItem } from '../../types/history'
 import type { HistoryProvider, ProviderResult } from './types'
 
@@ -21,7 +22,7 @@ async function loadPack(): Promise<OfflinePack | null> {
     packPromise = (async () => {
       try {
         const url = `${siteConfig.basePath}offline/year-context.json`
-        const res = await fetch(url)
+        const res = await fetchWithTimeout(url, {}, 5_000)
         if (!res.ok) return null
         return (await res.json()) as OfflinePack
       } catch {

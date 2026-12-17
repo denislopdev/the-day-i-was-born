@@ -29,11 +29,13 @@ npm run preview
 
 ## Deploy to GitHub Pages
 
-1. Create (or use) the public repo `DenisLopDev/the-day-i-was-born`.
-2. Push this project to that repo’s `main` branch.
-3. In **Settings → Pages**, set Source to **GitHub Actions**.
-4. The workflow in `.github/workflows/deploy.yml` builds, tests, and publishes `dist/`.
-5. Site URL: `https://denislopdev.github.io/the-day-i-was-born/`
+Canonical repo: https://github.com/denislopdev/the-day-i-was-born
+
+1. Push `main` (this repo already includes `.github/workflows/deploy.yml`).
+2. **Required once:** GitHub → **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+   Without this, the workflow build succeeds but deploy fails with `Failed to create deployment (status: 404)`.
+3. Re-run the failed “Deploy to GitHub Pages” workflow (or push an empty commit) after enabling Pages.
+4. Live URL: `https://denislopdev.github.io/the-day-i-was-born/`
 
 ### Optional: donation link
 

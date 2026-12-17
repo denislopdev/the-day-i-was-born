@@ -1,4 +1,5 @@
 import { monthDayPath } from '../../lib/dates'
+import { fetchWithTimeout } from '../../lib/fetch'
 import type { HistoryItem } from '../../types/history'
 import type { HistoryProvider, ProviderResult } from './types'
 
@@ -39,13 +40,17 @@ export const locProvider: HistoryProvider = {
       `&fa=online-format:image|online-format:online+text`
 
     try {
-      const res = await fetch(url, {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent':
-            'TheDayIWasBorn/1.0 (https://denislopdev.github.io/the-day-i-was-born/; educational)',
+      // Browser static hosting cannot set a custom User-Agent; LoC often omits CORS
+      // headers, so this call may fail in-page. We never invent results — empty + error.
+      const res = await fetchWithTimeout(
+        url,
+        {
+          headers: {
+            Accept: 'application/json',
+          },
         },
-      })
+        8_000,
+      )
       if (!res.ok) {
         return {
           provider: 'library-of-congress',
@@ -89,10 +94,13 @@ export const locProvider: HistoryProvider = {
       })
       return { provider: 'library-of-congress', items }
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Network error'
       return {
         provider: 'library-of-congress',
         items: [],
-        error: err instanceof Error ? err.message : 'Network error',
+        error: /Failed to fetch|NetworkError|CORS/i.test(message)
+          ? 'Unavailable in-browser (CORS). No fabricated LoC items.'
+          : message,
       }
     }
   },

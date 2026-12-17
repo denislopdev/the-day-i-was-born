@@ -7,7 +7,7 @@ export const siteConfig = {
   slogan: 'The world on the day you arrived.',
   subtitle: 'Discover what happened in the world on the day you arrived.',
   author: 'Denis Lop',
-  githubOwner: 'DenisLopDev',
+  githubOwner: 'denislopdev',
   githubRepo: 'the-day-i-was-born',
   basePath: '/the-day-i-was-born/',
   canonicalUrl: 'https://denislopdev.github.io/the-day-i-was-born/',

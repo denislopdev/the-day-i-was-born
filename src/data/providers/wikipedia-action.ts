@@ -1,4 +1,5 @@
 import { monthDayPath } from '../../lib/dates'
+import { fetchWithTimeout } from '../../lib/fetch'
 import type { HistoryItem } from '../../types/history'
 import type { HistoryProvider, ProviderResult } from './types'
 
@@ -55,7 +56,7 @@ export const wikipediaActionProvider: HistoryProvider = {
       `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(title)}` +
       `&prop=text&format=json&origin=*`
     try {
-      const res = await fetch(url, {
+      const res = await fetchWithTimeout(url, {
         headers: {
           Accept: 'application/json',
           'Api-User-Agent':

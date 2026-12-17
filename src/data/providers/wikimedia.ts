@@ -1,4 +1,5 @@
 import { monthDayPath } from '../../lib/dates'
+import { fetchWithTimeout } from '../../lib/fetch'
 import type { HistoryCategory, HistoryItem, HistoryMedia } from '../../types/history'
 import type { HistoryProvider, ProviderResult } from './types'
 
@@ -71,11 +72,12 @@ export const wikimediaProvider: HistoryProvider = {
     const { mm, dd } = monthDayPath(date)
     const url = `https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/all/${mm}/${dd}`
     try {
-      const res = await fetch(url, {
+      const res = await fetchWithTimeout(url, {
         headers: {
           Accept: 'application/json',
           // Identify the app politely; no API key required for this feed.
-          'Api-User-Agent': 'TheDayIWasBorn/1.0 (https://denislopdev.github.io/the-day-i-was-born/; educational)',
+          'Api-User-Agent':
+            'TheDayIWasBorn/1.0 (https://denislopdev.github.io/the-day-i-was-born/; educational)',
         },
       })
       if (!res.ok) {
