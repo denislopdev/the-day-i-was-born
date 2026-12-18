@@ -13,7 +13,7 @@ describe('offlineProvider', () => {
       vi.fn(async () => ({
         ok: true,
         json: async () => ({
-          version: 1,
+          version: 2,
           generatedAt: '2024-01-01T00:00:00.000Z',
           note: 'test',
           yearContext: [
@@ -23,6 +23,7 @@ describe('offlineProvider', () => {
               sourceUrl: 'https://en.wikipedia.org/wiki/Apollo_11',
             },
           ],
+          exactDates: [],
         }),
       })),
     )
@@ -32,14 +33,12 @@ describe('offlineProvider', () => {
     expect(hit.items[0].precision).toBe('year')
 
     resetOfflinePackCache()
-    const miss = await offlineProvider.fetchForDate(new Date(1970, 0, 1))
-    // same cached pack from first load unless reset — reset above
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => ({
         ok: true,
         json: async () => ({
-          version: 1,
+          version: 2,
           generatedAt: '2024-01-01T00:00:00.000Z',
           note: 'test',
           yearContext: [
@@ -53,6 +52,38 @@ describe('offlineProvider', () => {
     )
     const miss2 = await offlineProvider.fetchForDate(new Date(1970, 0, 1))
     expect(miss2.items).toEqual([])
-    expect(miss.items).toEqual([])
+  })
+
+  it('returns curated exact-date backups for sparse days', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          version: 2,
+          generatedAt: '2024-01-01T00:00:00.000Z',
+          note: 'test',
+          yearContext: [
+            {
+              year: 1980,
+              title: 'CNN launches',
+            },
+          ],
+          exactDates: [
+            {
+              date: '1980-04-09',
+              title: 'Soyuz 35 launched',
+              sourceUrl: 'https://en.wikipedia.org/wiki/Soyuz_35',
+              category: 'science',
+            },
+          ],
+        }),
+      })),
+    )
+
+    const result = await offlineProvider.fetchForDate(new Date(1980, 3, 9))
+    expect(result.items.some((i) => i.precision === 'exact-date')).toBe(true)
+    expect(result.items.some((i) => i.precision === 'year')).toBe(true)
+    expect(result.items.find((i) => i.precision === 'exact-date')?.title).toContain('Soyuz')
   })
 })

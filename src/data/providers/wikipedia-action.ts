@@ -15,7 +15,7 @@ type WikiParseResponse = {
 /**
  * Fallback when the On This Day feed is unavailable: parse the English
  * Wikipedia "Month Day" page and extract list items from Events / Births / Deaths.
- * Precision remains anniversary (shared month-day).
+ * Same-year list items are exact-date; other years stay anniversary.
  */
 function extractListItems(html: string, sectionTitle: string): string[] {
   const headingRe = new RegExp(
@@ -76,6 +76,7 @@ export const wikipediaActionProvider: HistoryProvider = {
       }
       const html = data.parse.text['*']
       const pageUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`
+      const selectedYear = date.getFullYear()
       const mapped: HistoryItem[] = []
       const push = (texts: string[], category: HistoryItem['category']) => {
         texts.forEach((text, index) => {
@@ -87,7 +88,7 @@ export const wikipediaActionProvider: HistoryProvider = {
             year,
             month: Number(mm),
             day: Number(dd),
-            precision: 'anniversary',
+            precision: year === selectedYear ? 'exact-date' : 'anniversary',
             category,
             source: 'Wikipedia Action API',
             sourceUrl: pageUrl,

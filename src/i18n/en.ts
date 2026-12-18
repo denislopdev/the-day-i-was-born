@@ -10,6 +10,16 @@ export const en = {
   errorGeneric: 'Something went wrong while gathering history.',
   emptySection: 'No verified items for this section yet.',
   emptyDay: 'We could not find verified historical items for this date from available sources.',
+  emptyExactDay:
+    'No confirmed facts were found for this exact calendar date from available sources. Same-year context may still appear below when verified. Turn on “Include same day in other years” for anniversary items from other years.',
+  emptyExactEvents:
+    'No confirmed world-event headlines for this exact date yet — that can happen for quieter days. Births, deaths, and labeled same-year context below are still from verified sources for your year.',
+  yearContextTitle: 'Same-year context',
+  yearContextLead:
+    'Verified events from your birth year (or the same month) with precision labels. These are not claimed as happening on your exact calendar day.',
+  includeOtherYears: 'Include same day in other years',
+  includeOtherYearsHelp:
+    'Off by default. When on, shows births, deaths, holidays, and events from the same month and day in other years.',
   retry: 'Try again',
   sections: {
     events: 'World events',
@@ -29,7 +39,7 @@ export const en = {
     year: 'Year context',
   },
   precisionHelp:
-    'Labels show how closely each fact matches your date. Anniversary items share the month and day across years.',
+    'By default we show facts for your selected year only: exact calendar-day matches first, then clearly labeled same-year or same-month context when the exact day is thin. Anniversary items from other years stay hidden unless you opt in below.',
   timeMachine: {
     title: 'Time machine',
     lead: 'Step year by year from your birth toward today.',
@@ -80,7 +90,8 @@ export const en = {
   footer: {
     author: 'By {author}',
     privacy: 'Birth dates stay on your device. No accounts. No tracking of personal dates.',
-    sources: 'History from Wikimedia and the Library of Congress when available.',
+    sources:
+      'History from Wikimedia, Wikipedia, Wikidata, Library of Congress, and offline curated packs when available.',
     donate: 'Support this project',
     donateUnset: 'Donation link not configured.',
   },

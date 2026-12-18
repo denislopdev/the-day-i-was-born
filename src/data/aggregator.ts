@@ -5,10 +5,20 @@ import type { HistoryBundle, HistoryItem } from '../types/history'
 import { locProvider } from './providers/loc'
 import { offlineProvider } from './providers/offline'
 import type { HistoryProvider } from './providers/types'
+import { wikidataProvider } from './providers/wikidata'
 import { wikimediaProvider } from './providers/wikimedia'
 import { wikipediaActionProvider } from './providers/wikipedia-action'
+import { wikipediaMonthProvider } from './providers/wikipedia-month'
+import { wikipediaYearProvider } from './providers/wikipedia-year'
 
-const primaryProviders: HistoryProvider[] = [wikimediaProvider, locProvider, offlineProvider]
+const primaryProviders: HistoryProvider[] = [
+  wikimediaProvider,
+  wikipediaMonthProvider,
+  wikidataProvider,
+  wikipediaYearProvider,
+  locProvider,
+  offlineProvider,
+]
 
 function dedupeKey(item: HistoryItem): string {
   return `${item.category}|${item.year ?? ''}|${item.title.slice(0, 80).toLowerCase()}`
@@ -48,11 +58,11 @@ export async function fetchHistoryForDate(
     .map((r) => ({ provider: r.provider, message: r.error! }))
   const used = results.filter((r) => r.items.length > 0).map((r) => r.provider)
 
-  // Fallback: Wikipedia Action API only when On This Day returned nothing usable.
-  const hasAnniversary = items.some(
+  // Fallback: Wikipedia Action API only when primary anniversary/exact feeds are empty.
+  const hasDayFeed = items.some(
     (i) => i.precision === 'anniversary' || i.precision === 'exact-date',
   )
-  if (!hasAnniversary) {
+  if (!hasDayFeed) {
     const fallback = await wikipediaActionProvider.fetchForDate(date)
     if (fallback.items.length) {
       items = mergeItems([items, fallback.items])

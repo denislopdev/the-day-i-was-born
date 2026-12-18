@@ -28,11 +28,9 @@ export function DayPage() {
     return d
   }, [birth, viewYear])
 
-  // Anniversary content uses month/day from birth; time machine adjusts year context label only
-  // for LoC/offline year packs while keeping On This Day anniversary feed on birth month-day.
+  // Query month/day/year from birth + time machine so providers can label exact-date vs anniversary.
   const historyDate = useMemo(() => {
     if (!birth) return null
-    // Keep month/day from birth; year from time machine for year-context providers.
     const d = new Date(birth)
     d.setFullYear(viewYear)
     return d
@@ -50,8 +48,11 @@ export function DayPage() {
   }
 
   const display = formatDisplayDate(birth)
-  const highlight = bundle?.items.find((i) => i.category === 'selected' || i.category === 'events')
-    ?.title
+  const highlight = bundle?.items.find(
+    (i) =>
+      i.precision === 'exact-date' &&
+      (i.category === 'selected' || i.category === 'events'),
+  )?.title
 
   return (
     <>
@@ -71,6 +72,7 @@ export function DayPage() {
         {bundle ? (
           <NewspaperEdition
             bundle={bundle}
+            selectedYear={viewYear}
             isFavorite={has}
             onToggleFavorite={toggle}
             onReload={reload}
@@ -94,9 +96,8 @@ export function DayPage() {
         </div>
         {viewDate ? (
           <p className="muted time-machine-note">
-            Time machine year: {viewYear}. Anniversary feeds still use{' '}
-            {birth.toLocaleString('en-US', { month: 'long', day: 'numeric' })}; year-context sources
-            follow the selected year.
+            Viewing {formatDisplayDate(viewDate)}. Default view stays in this year (exact day plus
+            labeled same-year context). Other years stay hidden unless you opt in.
           </p>
         ) : null}
       </div>

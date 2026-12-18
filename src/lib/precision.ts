@@ -13,9 +13,8 @@ export function precisionRank(p: DatePrecision): number {
 }
 
 /**
- * Wikimedia "On This Day" items share month/day across years → anniversary.
- * Year-only offline context → year. Exact calendar match is reserved for
- * sources that assert a specific YYYY-MM-DD.
+ * Same month-day-year → exact-date. Same month-day in another year → anniversary.
+ * Year-only offline / LoC context → year (or month when asserted).
  */
 export function labelForPrecision(p: DatePrecision): string {
   switch (p) {

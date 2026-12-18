@@ -44,6 +44,7 @@ function mapEvents(
   category: HistoryCategory,
   mm: string,
   dd: string,
+  selectedYear: number,
 ): HistoryItem[] {
   if (!events?.length) return []
   return events.map((event, index) => {
@@ -51,13 +52,15 @@ function mapEvents(
     const year = typeof event.year === 'number' ? event.year : undefined
     const title = event.text?.trim() || page?.title || 'Untitled'
     const id = `wikimedia:${category}:${mm}-${dd}:${year ?? 'x'}:${index}`
+    // Same calendar day + matching year is exact-date; other years stay anniversary.
+    const precision = year === selectedYear ? ('exact-date' as const) : ('anniversary' as const)
     return {
       id,
       title,
       year,
       month: Number(mm),
       day: Number(dd),
-      precision: 'anniversary' as const,
+      precision,
       category,
       source: 'Wikimedia On This Day',
       sourceUrl: page?.content_urls?.desktop?.page,
@@ -88,12 +91,13 @@ export const wikimediaProvider: HistoryProvider = {
         }
       }
       const data = (await res.json()) as OnThisDayResponse
+      const selectedYear = date.getFullYear()
       const items = [
-        ...mapEvents(data.selected, 'selected', mm, dd),
-        ...mapEvents(data.events, 'events', mm, dd),
-        ...mapEvents(data.births, 'births', mm, dd),
-        ...mapEvents(data.deaths, 'deaths', mm, dd),
-        ...mapEvents(data.holidays, 'holidays', mm, dd),
+        ...mapEvents(data.selected, 'selected', mm, dd, selectedYear),
+        ...mapEvents(data.events, 'events', mm, dd, selectedYear),
+        ...mapEvents(data.births, 'births', mm, dd, selectedYear),
+        ...mapEvents(data.deaths, 'deaths', mm, dd, selectedYear),
+        ...mapEvents(data.holidays, 'holidays', mm, dd, selectedYear),
       ]
       return { provider: 'wikimedia-onthisday', items }
     } catch (err) {
