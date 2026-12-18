@@ -96,8 +96,8 @@ export function DayPage() {
         </div>
         {viewDate ? (
           <p className="muted time-machine-note">
-            Viewing {formatDisplayDate(viewDate)}. Exact-date facts and same-year context use this
-            year; anniversary items from other years stay hidden unless you opt in.
+            Viewing {formatDisplayDate(viewDate)}. Exact-date facts for this year only; other years
+            (including births and deaths) stay hidden unless you opt in.
           </p>
         ) : null}
       </div>

@@ -48,7 +48,7 @@ export function NewspaperEdition({
 
   const byCat = itemsByCategory({ ...bundle, items: visibleItems })
   const hasAny = visibleItems.length > 0
-  const hasExact = hasExactDateItems(bundle.items)
+  const hasExact = hasExactDateItems(bundle.items, selectedYear)
   const emptyMessage =
     !includeOtherYears && !hasExact ? m.emptyExactDay : m.emptyDay
 

@@ -1,19 +1,13 @@
-import type { DatePrecision, HistoryItem } from '../types/history'
-
-/** Precisions that are same-year context for the selected calendar date (not other-year anniversaries). */
-const SAME_YEAR_CONTEXT: DatePrecision[] = ['exact-date', 'week', 'month', 'year']
+import type { HistoryItem } from '../types/history'
 
 /**
- * Default edition view: exact-date matches and clearly labeled same-year context.
- * Anniversary / same-month-day-other-year items stay hidden until opted in.
+ * Default edition view: only facts whose year matches the selected calendar year
+ * and are labeled exact-date. Anniversary / other-year births, deaths, holidays,
+ * and year-context fillers stay hidden until opted in.
  */
 export function isDefaultDayItem(item: HistoryItem, selectedYear: number): boolean {
-  if (item.precision === 'exact-date') return true
-  if (item.precision === 'anniversary') return false
-  if (SAME_YEAR_CONTEXT.includes(item.precision)) {
-    return item.year === selectedYear
-  }
-  return false
+  if (item.year !== selectedYear) return false
+  return item.precision === 'exact-date'
 }
 
 export function filterHistoryItems(
@@ -24,6 +18,18 @@ export function filterHistoryItems(
   return items.filter((item) => isDefaultDayItem(item, options.selectedYear))
 }
 
-export function hasExactDateItems(items: HistoryItem[]): boolean {
-  return items.some((item) => item.precision === 'exact-date')
+export function hasExactDateItems(items: HistoryItem[], selectedYear?: number): boolean {
+  return items.some(
+    (item) =>
+      item.precision === 'exact-date' &&
+      (selectedYear === undefined || item.year === selectedYear),
+  )
+}
+
+/** Defensive: every default-visible item must match the selected year. */
+export function assertExactYearOnly(
+  items: HistoryItem[],
+  selectedYear: number,
+): boolean {
+  return items.every((item) => item.year === selectedYear)
 }

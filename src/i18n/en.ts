@@ -14,7 +14,7 @@ export const en = {
     'No confirmed events were found for this exact date. Turn on “Include same day in other years” to see anniversary items from other years.',
   includeOtherYears: 'Include same day in other years',
   includeOtherYearsHelp:
-    'Off by default. When on, shows anniversary facts that share the month and day in other years.',
+    'Off by default. When on, shows births, deaths, holidays, and events from the same month and day in other years.',
   retry: 'Try again',
   sections: {
     events: 'World events',
@@ -34,7 +34,7 @@ export const en = {
     year: 'Year context',
   },
   precisionHelp:
-    'By default we show facts for your exact calendar date (and clearly labeled same-year context). Anniversary items share the month and day across years — opt in below to include them.',
+    'By default we show only facts confirmed for your exact calendar date (same year, month, and day) across every section. Anniversary items from other years stay hidden unless you opt in below.',
   timeMachine: {
     title: 'Time machine',
     lead: 'Step year by year from your birth toward today.',
