@@ -2,7 +2,9 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    # github-pages environment currently allows feature/the-day-i-was-born;
+    # keep main listed so deploys work once that branch is added to the policy.
+    branches: [main, feature/the-day-i-was-born]
   workflow_dispatch:
 
 permissions:

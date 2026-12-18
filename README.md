@@ -33,8 +33,8 @@ Canonical repo: https://github.com/denislopdev/the-day-i-was-born
 
 1. Push `main` (this repo already includes `.github/workflows/deploy.yml`).
 2. **Required once:** GitHub → **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-   Without this, the workflow build succeeds but deploy fails with `Failed to create deployment (status: 404)`.
-3. Re-run the failed “Deploy to GitHub Pages” workflow (or push an empty commit) after enabling Pages.
+3. **Deployment branches:** Settings → Environments → `github-pages` → Deployment branches must include `main`
+   (or choose “All branches”). If only a feature branch is listed, `main` deploys are rejected.
 4. Live URL: `https://denislopdev.github.io/the-day-i-was-born/`
 
 ### Optional: donation link
