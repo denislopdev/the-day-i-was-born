@@ -1,23 +1,33 @@
 /**
- * Interactive map projection choice for The Day I Was Born.
+ * Interactive map projection for The Day I Was Born.
  *
- * Glixon / Cahill–Keyes “butterfly” is the product vision. A CC0 Cahill–Keyes
- * blank world SVG (Wikimedia Commons, Justinkunimune) ships at
- * `public/maps/cahill-keyes-blank.svg` for reference and future polyhedral work.
+ * Visual source of truth: Alexander Gleason’s *New Standard Map of the World*
+ * (1892) — a circular north-polar azimuthal equidistant disc with the North
+ * Pole at the centre, continents radiating outward, and a 24-hour dial around
+ * the rim. Denis’s uploaded PDF
+ * (`uploads/Gleasons_flat_earth_map.pdf`) is the reference; it is **not**
+ * redistributed in this repo.
  *
- * The live camera uses **north-polar azimuthal equidistant** (d3-geo) so the
- * North Pole can stay pinned top-center while the world rotates under it like a
- * clock face and zoom scales around that pin — Denis’s interaction model.
- * Land outlines come from Natural Earth via world-atlas (public domain).
+ * Live map: Natural Earth land (public domain) drawn with `d3-geo`
+ * `geoAzimuthalEquidistant` centred on 90°N, clipped to a circular disc with
+ * a Gleason-inspired hour dial. This recreates the geometry and interaction
+ * (pole pin + rotate under the dial) without shipping the 1892 plate art.
+ *
+ * The 1892 Gleason sheet is public domain (BPL / Digital Commonwealth: no known
+ * copyright restrictions). We still avoid bundling third-party scans; land comes
+ * from Natural Earth.
  */
 export const PROJECTION_DOC = {
-  id: 'polar-azimuthal-equidistant',
-  label: 'North-polar azimuthal equidistant',
+  id: 'gleason-polar-azimuthal-equidistant',
+  label: 'Gleason-style north-polar azimuthal equidistant',
   reason:
-    'Pins the North Pole for clock-face rotate/zoom; closest correctly licensed interactive stand-in for Glixon while a full Cahill–Keyes JS projection is not wired.',
+    'Matches Gleason’s 1892 flat circular world: North Pole at centre, parallels as concentric rings, meridians as spokes, world rotates under a fixed pole pin and hour dial.',
   assets: {
     land: 'Natural Earth via world-atlas (public domain)',
-    cahillKeyesSvg: 'CC0 Wikimedia Commons Blank world map Cahill-Keyes projection.svg',
+    reference:
+      'Gleason’s New Standard Map of the World, 1892 (uploaded PDF — not shipped in the app)',
+    cahillKeyesSvg:
+      'CC0 Wikimedia Commons Blank world map Cahill-Keyes projection.svg (optional family reference)',
   },
 } as const
 

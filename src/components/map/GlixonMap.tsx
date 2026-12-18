@@ -1,6 +1,7 @@
 import {
   geoAzimuthalEquidistant,
-  geoGraticule10,
+  geoCircle,
+  geoGraticule,
   geoPath,
   type GeoPermissibleObjects,
   type GeoProjection,
@@ -36,23 +37,51 @@ type Props = {
   onCameraChange: (camera: MapCamera) => void
 }
 
-const MIN_SCALE = 0.55
-const MAX_SCALE = 6
+const MIN_SCALE = 0.7
+const MAX_SCALE = 4.5
 
 type Size = { w: number; h: number }
 
-/** Fixed polar projection; camera is applied as SVG transform around the pole. */
-function buildBaseProjection(size: Size): { projection: GeoProjection; pole: [number, number] } {
-  const poleY = Math.max(56, size.h * 0.12)
+const HOUR_LABELS = [
+  'XII',
+  'I',
+  'II',
+  'III',
+  'IV',
+  'V',
+  'VI',
+  'VII',
+  'VIII',
+  'IX',
+  'X',
+  'XI',
+]
+
+/**
+ * Gleason-style disc: North Pole at centre.
+ * Full world fits in circle of radius ≈ π·scale (azimuthal equidistant).
+ */
+function buildBaseProjection(size: Size): {
+  projection: GeoProjection
+  pole: [number, number]
+  mapRadius: number
+  dialOuter: number
+  dialInner: number
+} {
   const poleX = size.w / 2
-  const baseScale = Math.min(size.w, size.h) * 0.42
+  const poleY = size.h / 2
+  const dialOuter = Math.min(size.w, size.h) * 0.48
+  const dialInner = dialOuter * 0.86
+  const mapRadius = dialInner * 0.97
+  // South Pole sits on the rim: projected radius = π * scale
+  const scale = mapRadius / Math.PI
   const projection = geoAzimuthalEquidistant()
     .rotate([0, -90, 0])
-    .scale(baseScale)
+    .scale(scale)
     .translate([poleX, poleY])
-    .clipAngle(150)
-    .precision(0.6)
-  return { projection, pole: [poleX, poleY] }
+    .clipAngle(180)
+    .precision(0.45)
+  return { projection, pole: [poleX, poleY], mapRadius, dialOuter, dialInner }
 }
 
 function destinationPoint(start: LatLng, distanceKm: number, bearingDeg: number): [number, number] {
@@ -69,6 +98,10 @@ function destinationPoint(start: LatLng, distanceKm: number, bearingDeg: number)
       Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2),
     )
   return [((λ2 * 180) / Math.PI + 540) % 360 - 180, (φ2 * 180) / Math.PI]
+}
+
+function angleAt(cx: number, cy: number, x: number, y: number): number {
+  return (Math.atan2(y - cy, x - cx) * 180) / Math.PI
 }
 
 export function GlixonMap({
@@ -117,13 +150,31 @@ export function GlixonMap({
     }
   }, [])
 
-  const { projection, pole, path } = useMemo(() => {
-    const built = buildBaseProjection(size)
-    return { ...built, path: geoPath(built.projection) }
-  }, [size])
+  const layout = useMemo(() => buildBaseProjection(size), [size])
+  const { projection, pole, mapRadius, dialOuter, dialInner } = layout
+  const path = useMemo(() => geoPath(projection), [projection])
 
   const landD = useMemo(() => (landObj ? path(landObj) ?? '' : ''), [landObj, path])
-  const gratD = useMemo(() => path(geoGraticule10()) ?? '', [path])
+
+  const gratD = useMemo(() => {
+    const g = geoGraticule().step([15, 15]).extent([
+      [-180, -90],
+      [180, 90],
+    ])
+    return path(g()) ?? ''
+  }, [path])
+
+  const parallelRings = useMemo(() => {
+    // Major latitude circles (Gleason-style concentric parallels)
+    return [60, 30, 0, -30, -60]
+      .map((lat) => path(geoCircle().center([0, 90]).radius(90 - lat)()) ?? '')
+      .filter(Boolean)
+  }, [path])
+
+  const iceRimD = useMemo(() => {
+    // Outer Antarctic ice-wall cue near the rim (stroke only — visual homage, not Gleason art)
+    return path(geoCircle().center([0, 90]).radius(172)()) ?? ''
+  }, [path])
 
   const rings = useMemo(() => {
     if (!birthPlace) return [] as string[]
@@ -153,7 +204,6 @@ export function GlixonMap({
     [projection],
   )
 
-  // Camera as SVG transform around the pinned pole (cheap — no reproject).
   const worldTransform = `translate(${pole[0]} ${pole[1]}) rotate(${camera.rotationDeg}) scale(${camera.scale}) translate(${-pole[0]} ${-pole[1]})`
 
   useEffect(() => {
@@ -163,22 +213,38 @@ export function GlixonMap({
     if (!svg) return
 
     let dragging = false
-    let lastX = 0
+    let lastAngle = 0
 
     const onPointerDown = (e: PointerEvent) => {
       if ((e.target as Element).closest('.map-mark--event')) return
       if ((e.target as Element).closest('.map-controls')) return
       dragging = true
-      lastX = e.clientX
+      const rect = svg.getBoundingClientRect()
+      const [px, py] = [
+        (pole[0] / size.w) * rect.width + rect.left,
+        (pole[1] / size.h) * rect.height + rect.top,
+      ]
+      // Use layout pole in SVG coords mapped to client — simpler: use viewBox ratio
+      const sx = ((e.clientX - rect.left) / rect.width) * size.w
+      const sy = ((e.clientY - rect.top) / rect.height) * size.h
+      lastAngle = angleAt(pole[0], pole[1], sx, sy)
+      void px
+      void py
       svg.setPointerCapture(e.pointerId)
       svg.classList.add('is-dragging')
     }
     const onPointerMove = (e: PointerEvent) => {
       if (!dragging) return
-      const dx = e.clientX - lastX
-      lastX = e.clientX
+      const rect = svg.getBoundingClientRect()
+      const sx = ((e.clientX - rect.left) / rect.width) * size.w
+      const sy = ((e.clientY - rect.top) / rect.height) * size.h
+      const ang = angleAt(pole[0], pole[1], sx, sy)
+      let delta = ang - lastAngle
+      if (delta > 180) delta -= 360
+      if (delta < -180) delta += 360
+      lastAngle = ang
       const cur = cameraRef.current
-      onCameraChangeRef.current({ ...cur, rotationDeg: cur.rotationDeg + dx * 0.35 })
+      onCameraChangeRef.current({ ...cur, rotationDeg: cur.rotationDeg + delta })
     }
     const onPointerUp = (e: PointerEvent) => {
       dragging = false
@@ -231,15 +297,14 @@ export function GlixonMap({
       svg.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKey)
     }
-  }, [])
+  }, [pole, size.w, size.h])
 
   const handleBgClick = (e: ReactMouseEvent<SVGSVGElement>) => {
     if ((e.target as Element).closest('.map-mark')) return
     if (pickMode && onPickBirth) {
-      // Invert through current camera transform
       const rect = e.currentTarget.getBoundingClientRect()
-      const sx = e.clientX - rect.left
-      const sy = e.clientY - rect.top
+      const sx = ((e.clientX - rect.left) / rect.width) * size.w
+      const sy = ((e.clientY - rect.top) / rect.height) * size.h
       const [px, py] = pole
       const k = camera.scale || 1
       const rad = (-camera.rotationDeg * Math.PI) / 180
@@ -257,6 +322,27 @@ export function GlixonMap({
   }
 
   const birthXy = birthPlace ? project(birthPlace) : null
+  const [px, py] = pole
+  const clipId = `gleason-disc-${uid}`
+
+  // 24 hour ticks on the dial (Gleason-inspired; original SVG, not a plate scan)
+  const hourTicks = Array.from({ length: 24 }, (_, i) => {
+    const a = ((i / 24) * 360 - 90) * (Math.PI / 180)
+    const r0 = dialInner + 2
+    const r1 = dialOuter - 4
+    const major = i % 2 === 0
+    return {
+      i,
+      major,
+      x1: px + Math.cos(a) * r0,
+      y1: py + Math.sin(a) * r0,
+      x2: px + Math.cos(a) * (major ? r1 : r1 - 8),
+      y2: py + Math.sin(a) * (major ? r1 : r1 - 8),
+      label: major ? HOUR_LABELS[i / 2] : null,
+      lx: px + Math.cos(a) * ((dialInner + dialOuter) / 2),
+      ly: py + Math.sin(a) * ((dialInner + dialOuter) / 2),
+    }
+  })
 
   return (
     <div className="glixon-map" ref={wrapRef}>
@@ -264,23 +350,69 @@ export function GlixonMap({
         className={`glixon-map__svg${pickMode ? ' is-pick' : ''}`}
         viewBox={`0 0 ${size.w} ${size.h}`}
         role="img"
-        aria-label={`World map, ${PROJECTION_DOC.label}. North Pole pinned at top. Drag to rotate, scroll to zoom.`}
+        aria-label={`Gleason-style world map. ${PROJECTION_DOC.label}. North Pole pinned at centre. Drag to rotate, scroll to zoom.`}
         onClick={handleBgClick}
       >
         <defs>
-          <radialGradient id={`veil-${uid}`} cx="50%" cy="12%" r="75%">
-            <stop offset="0%" stopColor="var(--map-veil-0)" />
-            <stop offset="55%" stopColor="var(--map-veil-1)" />
-            <stop offset="100%" stopColor="var(--map-veil-2)" />
+          <radialGradient id={`ocean-${uid}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="var(--gleason-ocean-0)" />
+            <stop offset="70%" stopColor="var(--gleason-ocean-1)" />
+            <stop offset="100%" stopColor="var(--gleason-ocean-2)" />
           </radialGradient>
+          <radialGradient id={`paper-${uid}`} cx="50%" cy="40%" r="70%">
+            <stop offset="0%" stopColor="var(--gleason-paper-0)" />
+            <stop offset="100%" stopColor="var(--gleason-paper-1)" />
+          </radialGradient>
+          <clipPath id={clipId}>
+            <circle cx={px} cy={py} r={mapRadius} />
+          </clipPath>
         </defs>
-        <rect className="map-ocean" width={size.w} height={size.h} />
-        <rect className="map-veil" width={size.w} height={size.h} fill={`url(#veil-${uid})`} />
 
-        <g className="map-world" transform={worldTransform}>
+        {/* Sheet background */}
+        <rect className="map-sheet" width={size.w} height={size.h} fill={`url(#paper-${uid})`} />
+
+        {/* Fixed 24-hour dial (Gleason-inspired) */}
+        <g className="map-dial" aria-hidden="true">
+          <circle className="map-dial__outer" cx={px} cy={py} r={dialOuter} />
+          <circle className="map-dial__band" cx={px} cy={py} r={(dialOuter + dialInner) / 2} />
+          <circle className="map-dial__inner" cx={px} cy={py} r={dialInner} />
+          {hourTicks.map((t) => (
+            <g key={t.i}>
+              <line
+                className={t.major ? 'map-dial__tick map-dial__tick--major' : 'map-dial__tick'}
+                x1={t.x1}
+                y1={t.y1}
+                x2={t.x2}
+                y2={t.y2}
+              />
+              {t.label ? (
+                <text
+                  className="map-dial__label"
+                  x={t.lx}
+                  y={t.ly}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                >
+                  {t.label}
+                </text>
+              ) : null}
+            </g>
+          ))}
+          <text className="map-dial__noon" x={px} y={py - dialOuter + 14} textAnchor="middle">
+            NOON
+          </text>
+        </g>
+
+        {/* Rotating world under the pin */}
+        <g className="map-world" transform={worldTransform} clipPath={`url(#${clipId})`}>
+          <circle className="map-disc-ocean" cx={px} cy={py} r={mapRadius} fill={`url(#ocean-${uid})`} />
           <g className="map-geo">
             <path className="map-graticule" d={gratD} />
+            {parallelRings.map((d) => (
+              <path key={d.slice(0, 40)} className="map-parallel" d={d} />
+            ))}
             <path className="map-land" d={landD} />
+            <path className="map-ice-rim" d={iceRimD} />
             <g className="map-rings">
               {rings.map((d) => (
                 <path key={d.slice(0, 32)} className="map-ring" d={d} />
@@ -338,15 +470,19 @@ export function GlixonMap({
           </g>
         </g>
 
-        {/* Needle stays fixed in screen space at the pole pin */}
-        <g className="map-pole-pin" transform={`translate(${pole[0]}, ${pole[1]})`} aria-hidden="true">
-          <line className="map-pole-pin__needle" x1={0} y1={-28} x2={0} y2={0} />
-          <circle className="map-pole-pin__head" cx={0} cy={-32} r={5} />
-          <circle className="map-pole-pin__point" cx={0} cy={0} r={3.5} />
+        {/* Disc outline on top of world */}
+        <circle className="map-disc-stroke" cx={px} cy={py} r={mapRadius} />
+
+        {/* Fixed needle at centre pole */}
+        <g className="map-pole-pin" transform={`translate(${px}, ${py})`} aria-hidden="true">
+          <line className="map-pole-pin__needle" x1={0} y1={-26} x2={0} y2={0} />
+          <circle className="map-pole-pin__head" cx={0} cy={-30} r={5} />
+          <circle className="map-pole-pin__point" cx={0} cy={0} r={4} />
         </g>
       </svg>
       <p className="sr-only">
-        Projection: {PROJECTION_DOC.label}. {PROJECTION_DOC.reason}
+        Projection: {PROJECTION_DOC.label}. {PROJECTION_DOC.reason} Reference PDF is not shipped in
+        the app.
       </p>
     </div>
   )

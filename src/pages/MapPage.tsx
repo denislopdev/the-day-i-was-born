@@ -158,7 +158,7 @@ export function MapPage() {
 
         <footer className="map-foot">
           <span className="muted">
-            {PROJECTION_DOC.label} · North Pole pinned · drag / ↺↻ rotate · scroll zoom
+            {PROJECTION_DOC.label} · North Pole at centre · drag around pin to rotate · scroll zoom
           </span>
         </footer>
       </div>

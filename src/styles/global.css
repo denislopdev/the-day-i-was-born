@@ -4,55 +4,67 @@
   --font-serif: var(--font-display);
   --font-sans: var(--font-ui);
 
-  --ocean-0: #0c2438;
-  --ocean-1: #143752;
-  --ocean-2: #1a4a63;
-  --land: #c5b49a;
-  --land-stroke: rgba(28, 42, 54, 0.35);
+  /* Gleason-inspired sheet (dark UI chrome over vintage disc) */
+  --gleason-paper-0: #f3ead6;
+  --gleason-paper-1: #e4d5b8;
+  --gleason-ocean-0: #c8ddd4;
+  --gleason-ocean-1: #9fc4b8;
+  --gleason-ocean-2: #7aab9d;
+  --gleason-dial: #c4452a;
+  --gleason-dial-ink: #2a1810;
+  --gleason-ice: rgba(255, 255, 255, 0.55);
+
+  --ocean-0: #1a140e;
+  --ocean-1: #241c14;
+  --ocean-2: #2e241a;
+  --land: #c4a574;
+  --land-stroke: rgba(60, 40, 20, 0.45);
   --ink: #f4efe6;
   --ink-soft: rgba(244, 239, 230, 0.72);
-  --accent: #e8a45a;
-  --accent-2: #7ec8c0;
+  --accent: #e07a45;
+  --accent-2: #c4452a;
   --danger: #e08a7a;
-  --focus: #7ec8c0;
-  --glass: rgba(12, 28, 42, 0.72);
+  --focus: #e07a45;
+  --glass: rgba(26, 20, 14, 0.78);
   --glass-border: rgba(244, 239, 230, 0.14);
-  --shadow: rgba(0, 0, 0, 0.35);
-  --map-veil-0: rgba(12, 36, 56, 0.05);
-  --map-veil-1: rgba(12, 36, 56, 0.15);
-  --map-veil-2: rgba(8, 20, 32, 0.55);
-  --mark-birth: #e8a45a;
-  --mark-event: #7ec8c0;
-  --paper: #0c2438;
-  --paper-deep: #091a28;
+  --shadow: rgba(0, 0, 0, 0.4);
+  --mark-birth: #c4452a;
+  --mark-event: #2a6b5e;
+  --paper: #1a140e;
+  --paper-deep: #120e0a;
   --sepia: var(--accent);
-  --sepia-bright: #f0b87a;
+  --sepia-bright: #f0a070;
   --rule: var(--glass-border);
   --header-bg: var(--glass);
 }
 
 html[data-theme='light'] {
-  --ocean-0: #d9e6ef;
-  --ocean-1: #c5d8e6;
-  --ocean-2: #a9c4d8;
-  --land: #5a6b52;
-  --land-stroke: rgba(40, 55, 45, 0.4);
-  --ink: #1a2430;
-  --ink-soft: rgba(26, 36, 48, 0.7);
-  --accent: #b86b2c;
-  --accent-2: #2a7a72;
+  --gleason-paper-0: #f7f1e4;
+  --gleason-paper-1: #ebe0c8;
+  --gleason-ocean-0: #d2e6de;
+  --gleason-ocean-1: #a8cfc2;
+  --gleason-ocean-2: #86b8a8;
+  --gleason-dial: #b83a22;
+  --gleason-dial-ink: #1f140e;
+
+  --ocean-0: #ebe4d6;
+  --ocean-1: #e0d6c4;
+  --ocean-2: #d4c8b0;
+  --land: #8a7350;
+  --land-stroke: rgba(60, 40, 20, 0.4);
+  --ink: #1f140e;
+  --ink-soft: rgba(31, 20, 14, 0.7);
+  --accent: #b83a22;
+  --accent-2: #2a6b5e;
   --danger: #8a2e1f;
-  --focus: #2a7a72;
-  --glass: rgba(248, 250, 252, 0.86);
-  --glass-border: rgba(26, 36, 48, 0.12);
-  --shadow: rgba(26, 36, 48, 0.12);
-  --map-veil-0: rgba(255, 255, 255, 0.15);
-  --map-veil-1: rgba(200, 220, 235, 0.2);
-  --map-veil-2: rgba(160, 190, 210, 0.45);
-  --mark-birth: #b86b2c;
-  --mark-event: #2a7a72;
-  --paper: #eef4f8;
-  --paper-deep: #dde8f0;
+  --focus: #b83a22;
+  --glass: rgba(247, 241, 228, 0.9);
+  --glass-border: rgba(31, 20, 14, 0.12);
+  --shadow: rgba(31, 20, 14, 0.14);
+  --mark-birth: #b83a22;
+  --mark-event: #2a6b5e;
+  --paper: #f3ead6;
+  --paper-deep: #e4d5b8;
   --sepia: var(--accent);
   --sepia-bright: #d4894a;
   --rule: var(--glass-border);
@@ -186,32 +198,93 @@ a:hover {
   cursor: crosshair;
 }
 
-.map-ocean {
-  fill: var(--ocean-1);
+.map-sheet {
+  pointer-events: none;
+}
+
+.map-dial__outer {
+  fill: none;
+  stroke: var(--gleason-dial-ink);
+  stroke-width: 1.25;
+}
+
+.map-dial__band {
+  fill: none;
+  stroke: var(--gleason-dial);
+  stroke-width: 28;
+  opacity: 0.95;
+}
+
+.map-dial__inner {
+  fill: none;
+  stroke: var(--gleason-dial-ink);
+  stroke-width: 1;
+}
+
+.map-dial__tick {
+  stroke: var(--gleason-dial-ink);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.map-dial__tick--major {
+  stroke-width: 1.6;
+}
+
+.map-dial__label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  fill: #f8efe4;
+  pointer-events: none;
+}
+
+.map-dial__noon {
+  font-family: var(--font-ui);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  fill: var(--gleason-dial-ink);
+}
+
+.map-disc-ocean {
+  pointer-events: none;
+}
+
+.map-disc-stroke {
+  fill: none;
+  stroke: var(--gleason-dial-ink);
+  stroke-width: 1.5;
+  pointer-events: none;
 }
 
 .map-land {
   fill: var(--land);
   stroke: var(--land-stroke);
-  stroke-width: 0.4;
+  stroke-width: 0.45;
   paint-order: stroke fill;
 }
 
-.map-graticule {
+.map-graticule,
+.map-parallel {
   fill: none;
-  stroke: rgba(244, 239, 230, 0.12);
-  stroke-width: 0.4;
+  stroke: rgba(42, 24, 16, 0.22);
+  stroke-width: 0.35;
 }
 
-html[data-theme='light'] .map-graticule {
-  stroke: rgba(26, 36, 48, 0.12);
+.map-ice-rim {
+  fill: none;
+  stroke: var(--gleason-ice);
+  stroke-width: 14;
+  stroke-opacity: 0.85;
+  pointer-events: none;
 }
 
 .map-ring {
   fill: none;
   stroke: var(--accent);
   stroke-width: 0.7;
-  stroke-opacity: 0.35;
+  stroke-opacity: 0.4;
   stroke-dasharray: 3 4;
   pointer-events: none;
 }
@@ -252,19 +325,21 @@ html[data-theme='light'] .map-graticule {
 }
 
 .map-pole-pin__needle {
-  stroke: var(--accent);
-  stroke-width: 2;
+  stroke: var(--gleason-dial);
+  stroke-width: 2.25;
   stroke-linecap: round;
 }
 
 .map-pole-pin__head {
-  fill: var(--accent);
+  fill: var(--gleason-dial);
+  stroke: var(--gleason-dial-ink);
+  stroke-width: 0.75;
 }
 
 .map-pole-pin__point {
-  fill: #fff;
-  stroke: var(--accent);
-  stroke-width: 1.5;
+  fill: #fff8ee;
+  stroke: var(--gleason-dial);
+  stroke-width: 1.75;
   animation: pin-pulse 2.4s ease-in-out infinite;
 }
 

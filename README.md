@@ -6,15 +6,15 @@ Discover what happened in the world on the day you arrived — on a **single-scr
 
 ## Experience
 
-- Full-bleed map with the **North Pole pinned** top-center (needle).
-- Drag / buttons rotate the world **clockwise / counterclockwise** around the pole; wheel / buttons **zoom** around the same pin (no free pan away from the pole).
+- Circular **Gleason-style** disc: **North Pole at the centre**, continents radiating out, 24-hour dial on the rim, needle pin at the pole.
+- Drag around the pin (or use buttons) to **rotate** the world; wheel / buttons **zoom** around the same centre (no free pan off the pole).
 - Birth **date** + **place** (search or map pick). Events for that exact day plot with **distance** from your birth place.
 - Tap a marker for an attributed card (source, precision, place honesty).
 - **Exact year first:** other years stay opt-in via “Include same day in other years.”
 
 ### Projection note
 
-Interactive camera: **north-polar azimuthal equidistant** (Natural Earth land, public domain) so the Glixon-style “needle pin + clock rotate” interaction works correctly. A **CC0 Cahill–Keyes** blank world SVG ships under `public/maps/` as the licensed Glixon-family reference for a future polyhedral basemap. See `public/maps/ATTRIBUTION.md`.
+Visual source of truth: Gleason’s 1892 *New Standard Map of the World* (Denis’s reference PDF — **not** shipped in the app). Live map recreates that geometry with **north-polar azimuthal equidistant** + Natural Earth land (public domain) and an original hour-dial SVG. See `public/maps/ATTRIBUTION.md`.
 
 ## Stack
 
