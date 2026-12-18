@@ -30,6 +30,16 @@ export type HistoryMedia = {
   sourcePageUrl?: string
 }
 
+/** Optional map location — only set when geocoded or provided; never invented. */
+export type HistoryPlace = {
+  query?: string
+  label?: string
+  lat?: number
+  lng?: number
+  /** How confident the coordinates are. */
+  status: 'located' | 'approx' | 'unknown'
+}
+
 export type HistoryItem = {
   id: string
   title: string
@@ -43,6 +53,7 @@ export type HistoryItem = {
   sourceUrl?: string
   media?: HistoryMedia
   tags?: string[]
+  place?: HistoryPlace
 }
 
 export type HistoryBundle = {

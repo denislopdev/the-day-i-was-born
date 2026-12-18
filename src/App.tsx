@@ -1,28 +1,27 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { Footer } from './components/layout/Footer'
-import { Header } from './components/layout/Header'
 import { siteConfig } from './config/site'
 import { ThemeProvider, useThemeContext } from './hooks/ThemeContext'
-import { DayPage } from './pages/DayPage'
 import { FavoritesPage } from './pages/FavoritesPage'
-import { HomePage } from './pages/HomePage'
+import { MapPage } from './pages/MapPage'
 
 function Shell() {
-  const { theme, toggle } = useThemeContext()
+  // Theme provider must wrap; MapPage owns its chrome. Favorites keeps a simple shell.
+  useThemeContext()
 
   return (
-    <div className="app-shell">
-      <Header theme={theme} onToggleTheme={toggle} />
-      <main className="app-main">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/day/:date" element={<DayPage />} />
-          <Route path="/favorites" element={<FavoritesPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-      <Footer />
-    </div>
+    <Routes>
+      <Route path="/" element={<MapPage />} />
+      <Route
+        path="/favorites"
+        element={
+          <div className="app-shell app-shell--scroll">
+            <FavoritesPage />
+          </div>
+        }
+      />
+      <Route path="/day/:date" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
 

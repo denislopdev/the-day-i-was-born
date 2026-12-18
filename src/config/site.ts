@@ -15,7 +15,7 @@ export const siteConfig = {
   donationUrl: '' as string,
   donationLabel: 'Support this project',
   locale: 'en',
-  defaultTheme: 'light' as 'light' | 'dark',
+  defaultTheme: 'dark' as 'light' | 'dark',
   cacheTtlMs: 1000 * 60 * 60 * 24, // 24 hours
   privacyNote:
     'Your birth date stays on this device. We never send it to a server or analytics.',
