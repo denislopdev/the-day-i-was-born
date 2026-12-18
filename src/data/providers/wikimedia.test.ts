@@ -6,7 +6,7 @@ describe('wikimediaProvider', () => {
     vi.unstubAllGlobals()
   })
 
-  it('maps onthisday feed to anniversary items', async () => {
+  it('maps other-year onthisday items as anniversary and same-year as exact-date', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => ({
@@ -24,6 +24,11 @@ describe('wikimediaProvider', () => {
                 },
               ],
             },
+            {
+              text: 'Same calendar day in 2000',
+              year: 2000,
+              pages: [{ title: 'Same year' }],
+            },
           ],
           births: [],
           deaths: [],
@@ -35,10 +40,12 @@ describe('wikimediaProvider', () => {
 
     const result = await wikimediaProvider.fetchForDate(new Date(2000, 6, 20))
     expect(result.error).toBeUndefined()
-    expect(result.items).toHaveLength(1)
+    expect(result.items).toHaveLength(2)
     expect(result.items[0].precision).toBe('anniversary')
     expect(result.items[0].category).toBe('events')
     expect(result.items[0].year).toBe(1969)
+    expect(result.items[1].precision).toBe('exact-date')
+    expect(result.items[1].year).toBe(2000)
   })
 
   it('returns error on HTTP failure without inventing items', async () => {

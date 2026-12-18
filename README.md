@@ -8,6 +8,7 @@ Discover what happened in the world on the day you arrived.
 
 - React + TypeScript + Vite (`base`: `/the-day-i-was-born/`)
 - Modular history providers: Wikimedia On This Day, Wikipedia Action API fallback, Library of Congress, offline JSON
+- **Exact date first:** the edition defaults to facts for the selected year-month-day (plus clearly labeled same-year context). Anniversary items from other years are opt-in via “Include same day in other years.”
 - Local-only preferences (theme, favorites, last date) — birth dates are never sent to an analytics backend
 - GitHub Actions → GitHub Pages
 

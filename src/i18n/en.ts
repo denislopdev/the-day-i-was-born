@@ -10,6 +10,11 @@ export const en = {
   errorGeneric: 'Something went wrong while gathering history.',
   emptySection: 'No verified items for this section yet.',
   emptyDay: 'We could not find verified historical items for this date from available sources.',
+  emptyExactDay:
+    'No confirmed events were found for this exact date. Turn on “Include same day in other years” to see anniversary items from other years.',
+  includeOtherYears: 'Include same day in other years',
+  includeOtherYearsHelp:
+    'Off by default. When on, shows anniversary facts that share the month and day in other years.',
   retry: 'Try again',
   sections: {
     events: 'World events',
@@ -29,7 +34,7 @@ export const en = {
     year: 'Year context',
   },
   precisionHelp:
-    'Labels show how closely each fact matches your date. Anniversary items share the month and day across years.',
+    'By default we show facts for your exact calendar date (and clearly labeled same-year context). Anniversary items share the month and day across years — opt in below to include them.',
   timeMachine: {
     title: 'Time machine',
     lead: 'Step year by year from your birth toward today.',
