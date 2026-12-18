@@ -5,6 +5,7 @@ import {
   filterHistoryItems,
   hasExactDateItems,
   isDefaultDayItem,
+  partitionExactAndContext,
 } from './historyFilter'
 
 function item(partial: Partial<HistoryItem> & Pick<HistoryItem, 'id' | 'precision'>): HistoryItem {
@@ -62,7 +63,14 @@ describe('historyFilter', () => {
     precision: 'year',
     year: 1980,
     category: 'press',
-    title: 'Year context 1980 (not exact-date)',
+    title: 'Year context 1980',
+  })
+  const month1980 = item({
+    id: 'month',
+    precision: 'month',
+    year: 1980,
+    category: 'events',
+    title: 'Same-month 1980 context',
   })
   const birth1980 = item({
     id: 'birth-1980',
@@ -72,10 +80,11 @@ describe('historyFilter', () => {
     title: 'Same-year birth',
   })
 
-  it('default view keeps only exact-date items for the selected year', () => {
+  it('default view keeps same-year exact and context items', () => {
     expect(isDefaultDayItem(exact1980, 1980)).toBe(true)
     expect(isDefaultDayItem(birth1980, 1980)).toBe(true)
-    expect(isDefaultDayItem(year1980, 1980)).toBe(false)
+    expect(isDefaultDayItem(year1980, 1980)).toBe(true)
+    expect(isDefaultDayItem(month1980, 1980)).toBe(true)
     expect(isDefaultDayItem(birth1939, 1980)).toBe(false)
     expect(isDefaultDayItem(birth1939Mislabel, 1980)).toBe(false)
     expect(isDefaultDayItem(death1960, 1980)).toBe(false)
@@ -83,7 +92,7 @@ describe('historyFilter', () => {
     expect(isDefaultDayItem(anniversary1969, 1980)).toBe(false)
   })
 
-  it('hides other-year births/deaths/holidays in every section when opt-in is off', () => {
+  it('hides other-year items in every section when opt-in is off', () => {
     const all = [
       exact1980,
       birth1980,
@@ -93,12 +102,13 @@ describe('historyFilter', () => {
       holidayNoYear,
       anniversary1969,
       year1980,
+      month1980,
     ]
     const visible = filterHistoryItems(all, {
       selectedYear: 1980,
       includeOtherYears: false,
     })
-    expect(visible.map((i) => i.id)).toEqual(['exact', 'birth-1980'])
+    expect(visible.map((i) => i.id).sort()).toEqual(['birth-1980', 'exact', 'month', 'year'])
     expect(assertExactYearOnly(visible, 1980)).toBe(true)
     expect(visible.every((i) => i.year === 1980)).toBe(true)
     expect(visible.some((i) => i.category === 'births' && i.year !== 1980)).toBe(false)
@@ -114,5 +124,11 @@ describe('historyFilter', () => {
   it('detects exact-date items for the selected year', () => {
     expect(hasExactDateItems([birth1939Mislabel, year1980], 1980)).toBe(false)
     expect(hasExactDateItems([exact1980, birth1939], 1980)).toBe(true)
+  })
+
+  it('partitions exact-day facts from same-year context', () => {
+    const { exact, context } = partitionExactAndContext([exact1980, year1980, month1980, birth1980])
+    expect(exact.map((i) => i.id).sort()).toEqual(['birth-1980', 'exact'])
+    expect(context.map((i) => i.id).sort()).toEqual(['month', 'year'])
   })
 })

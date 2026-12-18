@@ -3,7 +3,11 @@ import { Link } from 'react-router-dom'
 import { itemsByCategory } from '../../data/aggregator'
 import { t } from '../../i18n'
 import { formatDisplayDate } from '../../lib/dates'
-import { filterHistoryItems, hasExactDateItems } from '../../lib/historyFilter'
+import {
+  filterHistoryItems,
+  hasExactDateItems,
+  partitionExactAndContext,
+} from '../../lib/historyFilter'
 import type { HistoryBundle, HistoryCategory, HistoryItem } from '../../types/history'
 import { EmptyState } from './EmptyState'
 import { NewspaperSection } from './NewspaperSection'
@@ -27,6 +31,33 @@ type Props = {
   onReload: () => void
 }
 
+function renderSections(
+  items: HistoryItem[],
+  isFavorite: (id: string) => boolean,
+  onToggleFavorite: (item: HistoryItem) => void,
+) {
+  const byCat = itemsByCategory({
+    date: '',
+    fetchedAt: '',
+    items,
+    providers: [],
+    errors: [],
+  })
+  return SECTION_ORDER.map((category) => {
+    const sectionItems = byCat[category]
+    if (!sectionItems?.length) return null
+    return (
+      <NewspaperSection
+        key={category}
+        category={category}
+        items={sectionItems}
+        isFavorite={isFavorite}
+        onToggleFavorite={onToggleFavorite}
+      />
+    )
+  })
+}
+
 export function NewspaperEdition({
   bundle,
   selectedYear,
@@ -46,11 +77,20 @@ export function NewspaperEdition({
     [bundle.items, selectedYear, includeOtherYears],
   )
 
-  const byCat = itemsByCategory({ ...bundle, items: visibleItems })
+  const { exact, context } = useMemo(
+    () => partitionExactAndContext(visibleItems),
+    [visibleItems],
+  )
+
   const hasAny = visibleItems.length > 0
   const hasExact = hasExactDateItems(bundle.items, selectedYear)
+  const hasExactEvents = exact.some(
+    (i) => i.category === 'events' || i.category === 'selected',
+  )
   const emptyMessage =
-    !includeOtherYears && !hasExact ? m.emptyExactDay : m.emptyDay
+    !includeOtherYears && !hasExact && context.length === 0
+      ? m.emptyExactDay
+      : m.emptyDay
 
   return (
     <div className="newspaper">
@@ -86,26 +126,39 @@ export function NewspaperEdition({
         <EmptyState message={emptyMessage} />
       ) : (
         <>
-          {!includeOtherYears && !hasExact ? (
+          {!includeOtherYears && !hasExactEvents ? (
             <p className="newspaper__exact-note" role="status">
-              {m.emptyExactDay}
+              {m.emptyExactEvents}
             </p>
           ) : null}
-          <div className="newspaper__grid">
-            {SECTION_ORDER.map((category) => {
-              const items = byCat[category]
-              if (!items?.length) return null
-              return (
-                <NewspaperSection
-                  key={category}
-                  category={category}
-                  items={items}
-                  isFavorite={isFavorite}
-                  onToggleFavorite={onToggleFavorite}
-                />
-              )
-            })}
-          </div>
+
+          {includeOtherYears ? (
+            <div className="newspaper__grid">
+              {renderSections(visibleItems, isFavorite, onToggleFavorite)}
+            </div>
+          ) : (
+            <>
+              {exact.length ? (
+                <div className="newspaper__grid">
+                  {renderSections(exact, isFavorite, onToggleFavorite)}
+                </div>
+              ) : (
+                <EmptyState message={m.emptyExactDay} />
+              )}
+
+              {context.length ? (
+                <section className="newspaper__context" aria-labelledby="year-context-heading">
+                  <header className="newspaper__context-header">
+                    <h2 id="year-context-heading">{m.yearContextTitle}</h2>
+                    <p>{m.yearContextLead}</p>
+                  </header>
+                  <div className="newspaper__grid">
+                    {renderSections(context, isFavorite, onToggleFavorite)}
+                  </div>
+                </section>
+              ) : null}
+            </>
+          )}
         </>
       )}
     </div>

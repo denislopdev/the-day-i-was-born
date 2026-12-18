@@ -424,6 +424,30 @@ html[data-theme='dark'] .btn--primary {
   gap: 2rem;
 }
 
+.newspaper__context {
+  margin-top: 2.75rem;
+  padding-top: 1.75rem;
+  border-top: 2px solid var(--rule);
+}
+
+.newspaper__context-header {
+  margin-bottom: 1.5rem;
+  max-width: 40rem;
+}
+
+.newspaper__context-header h2 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+}
+
+.newspaper__context-header p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+}
+
 .paper-section__header {
   border-bottom: 1px solid var(--rule);
   margin-bottom: 1rem;
