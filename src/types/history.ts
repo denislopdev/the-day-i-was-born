@@ -28,12 +28,16 @@ export type HistoryMedia = {
   credit?: string
   license?: MediaLicense
   sourcePageUrl?: string
+  /** Year the photograph was taken, only when a source states it. */
+  takenYear?: number
 }
 
 /** Optional map location — only set when geocoded or provided; never invented. */
 export type HistoryPlace = {
   query?: string
   label?: string
+  city?: string
+  country?: string
   lat?: number
   lng?: number
   /** How confident the coordinates are. */
@@ -81,4 +85,27 @@ export type AgeBreakdown = {
   totalMonthsApprox: number
   nextBirthday: string
   daysUntilNextBirthday: number
+  nextMilestoneBirthday: number | null
+  yearsUntilMilestone: number | null
+}
+
+/** Normalized story event used by presentation. Coordinates only when verified. */
+export type StoryEvent = {
+  id: string
+  date: string
+  datePrecision: 'day'
+  title: string
+  description: string
+  category: string
+  city?: string
+  country?: string
+  latitude?: number
+  longitude?: number
+  distanceKm?: number
+  imageUrl?: string
+  imageCaption?: string
+  imageCredit?: string
+  imageLicense?: string
+  sourceName: string
+  sourceUrl?: string
 }

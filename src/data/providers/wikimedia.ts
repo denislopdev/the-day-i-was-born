@@ -1,5 +1,6 @@
 import { monthDayPath } from '../../lib/dates'
 import { fetchWithTimeout } from '../../lib/fetch'
+import { isLikelyPhotograph } from '../../lib/media'
 import type { HistoryCategory, HistoryItem, HistoryMedia } from '../../types/history'
 import type { HistoryProvider, ProviderResult } from './types'
 
@@ -25,9 +26,10 @@ type OnThisDayResponse = {
 }
 
 function mediaFromPage(page?: WikiPage): HistoryMedia | undefined {
-  if (!page?.thumbnail?.source && !page?.originalimage?.source) return undefined
+  const url = page?.originalimage?.source ?? page?.thumbnail?.source
+  if (!page || !url || !isLikelyPhotograph(url, page.title)) return undefined
   return {
-    url: page.originalimage?.source ?? page.thumbnail?.source ?? '',
+    url,
     thumbUrl: page.thumbnail?.source,
     caption: page.title,
     credit: 'Wikimedia Commons / Wikipedia',
@@ -39,6 +41,18 @@ function mediaFromPage(page?: WikiPage): HistoryMedia | undefined {
   }
 }
 
+function mediaFromPages(pages?: WikiPage[]): HistoryMedia | undefined {
+  for (const page of pages ?? []) {
+    const media = mediaFromPage(page)
+    if (media) return media
+  }
+  return undefined
+}
+
+function sourceFromPages(pages?: WikiPage[]): string | undefined {
+  return pages?.find((page) => page.content_urls?.desktop?.page)?.content_urls?.desktop?.page
+}
+
 function mapEvents(
   events: WikiEvent[] | undefined,
   category: HistoryCategory,
@@ -48,7 +62,7 @@ function mapEvents(
 ): HistoryItem[] {
   if (!events?.length) return []
   return events.map((event, index) => {
-    const page = event.pages?.[0]
+      const page = event.pages?.[0]
     const year = typeof event.year === 'number' ? event.year : undefined
     const title = event.text?.trim() || page?.title || 'Untitled'
     const id = `wikimedia:${category}:${mm}-${dd}:${year ?? 'x'}:${index}`
@@ -63,8 +77,8 @@ function mapEvents(
       precision,
       category,
       source: 'Wikimedia On This Day',
-      sourceUrl: page?.content_urls?.desktop?.page,
-      media: mediaFromPage(page),
+      sourceUrl: sourceFromPages(event.pages),
+      media: mediaFromPages(event.pages),
     }
   })
 }

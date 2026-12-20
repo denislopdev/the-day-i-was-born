@@ -6,6 +6,7 @@ import {
   monthDayPath,
   parseBirthDate,
   toIsoDate,
+  validateDateParts,
 } from './dates'
 
 describe('parseBirthDate', () => {
@@ -18,6 +19,24 @@ describe('parseBirthDate', () => {
   it('rejects invalid calendar dates', () => {
     expect(parseBirthDate('2020-02-30')).toBeNull()
     expect(parseBirthDate('not-a-date')).toBeNull()
+    expect(parseBirthDate('1981-02-29')).toBeNull()
+  })
+})
+
+describe('validateDateParts', () => {
+  it('accepts a leap day in 2000', () => {
+    expect(validateDateParts('29', '2', '2000').iso).toBe('2000-02-29')
+  })
+
+  it('rejects a future date', () => {
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 2)
+    const result = validateDateParts(
+      String(tomorrow.getDate()),
+      String(tomorrow.getMonth() + 1),
+      String(tomorrow.getFullYear()),
+    )
+    expect(result.error).toMatch(/future/i)
   })
 })
 

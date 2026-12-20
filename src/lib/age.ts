@@ -29,5 +29,19 @@ export function computeAge(birth: Date, today: Date = new Date()): AgeBreakdown 
     totalMonthsApprox: years * 12 + months,
     nextBirthday: toIsoDate(nextBirthdayOnOrAfter(from, to)),
     daysUntilNextBirthday: daysUntilNextBirthday(from, to),
+    ...nextMilestone(years),
+  }
+}
+
+const MILESTONES = [18, 21, 30, 40, 50, 60, 70, 80, 90, 100]
+
+function nextMilestone(years: number): {
+  nextMilestoneBirthday: number | null
+  yearsUntilMilestone: number | null
+} {
+  const next = MILESTONES.find((m) => m > years) ?? null
+  return {
+    nextMilestoneBirthday: next,
+    yearsUntilMilestone: next == null ? null : next - years,
   }
 }

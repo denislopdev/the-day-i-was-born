@@ -1,3 +1,4 @@
+import { siteConfig } from '../config/site'
 import { formatDisplayDate } from './dates'
 
 export type ShareOptions = {
@@ -10,6 +11,17 @@ export type ShareOptions = {
   includeYearOnly: boolean
 }
 
+export function siteOriginUrl(): string {
+  return siteConfig.canonicalUrl
+}
+
+export function buildDateUrl(iso: string, eventId?: string): string {
+  const url = new URL(siteConfig.canonicalUrl)
+  url.searchParams.set('date', iso)
+  if (eventId) url.searchParams.set('event', eventId)
+  return url.toString()
+}
+
 export function buildShareText(opts: ShareOptions): string {
   const lines = [opts.brand, opts.slogan]
   if (opts.includeFullDate && opts.displayDate) {
@@ -20,12 +32,121 @@ export function buildShareText(opts: ShareOptions): string {
   if (opts.highlight) {
     lines.push(opts.highlight)
   }
-  lines.push('https://denislopdev.github.io/the-day-i-was-born/')
+  lines.push(siteConfig.canonicalUrl)
   return lines.filter(Boolean).join('\n')
 }
 
 export function shareDisplayDate(iso: string): string {
   return formatDisplayDate(iso)
+}
+
+export type PosterOptions = {
+  dateLabel: string
+  weekday: string
+  facts: string[]
+  hideYear: boolean
+  photoUrl?: string
+  format: 'portrait' | 'story'
+}
+
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+  maxLines: number,
+): number {
+  const words = text.split(/\s+/)
+  let line = ''
+  let lines = 0
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, x, y)
+      y += lineHeight
+      lines += 1
+      line = word
+      if (lines >= maxLines) return y
+    } else {
+      line = test
+    }
+  }
+  if (line && lines < maxLines) {
+    ctx.fillText(line, x, y)
+    y += lineHeight
+  }
+  return y
+}
+
+async function loadImage(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = url
+  })
+}
+
+/** Editorial poster. Returns a data URL, or null if canvas is unavailable. */
+export async function renderPoster(
+  canvas: HTMLCanvasElement,
+  opts: PosterOptions,
+): Promise<string | null> {
+  const portrait = opts.format === 'portrait'
+  canvas.width = 1080
+  canvas.height = portrait ? 1350 : 1920
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  ctx.fillStyle = '#F8F7F4'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+  ctx.fillStyle = '#191919'
+  ctx.font = '500 28px Inter, sans-serif'
+  ctx.fillText('THE DAY I WAS BORN', 80, 110)
+
+  ctx.font = '500 72px "Playfair Display", Georgia, serif'
+  const dateText = opts.hideYear
+    ? opts.dateLabel.replace(/,?\s*\d{4}$/, '')
+    : opts.dateLabel
+  wrapText(ctx, dateText, 80, 220, 920, 84, 3)
+
+  ctx.fillStyle = '#666666'
+  ctx.font = '400 32px Inter, sans-serif'
+  ctx.fillText(opts.weekday, 80, 430)
+
+  let y = 500
+  if (opts.photoUrl) {
+    const img = await loadImage(opts.photoUrl)
+    if (img) {
+      const h = portrait ? 420 : 640
+      ctx.drawImage(img, 80, y, 920, h)
+      y += h + 48
+    }
+  }
+
+  ctx.fillStyle = '#191919'
+  ctx.font = '400 30px Inter, sans-serif'
+  for (const fact of opts.facts.slice(0, portrait ? 3 : 5)) {
+    y = wrapText(ctx, fact, 80, y, 920, 42, 3) + 18
+  }
+
+  ctx.fillStyle = '#B84432'
+  ctx.font = 'italic 32px "Playfair Display", Georgia, serif'
+  ctx.fillText('What happened on your birthday?', 80, canvas.height - 140)
+
+  ctx.fillStyle = '#666666'
+  ctx.font = '400 22px Inter, sans-serif'
+  ctx.fillText('denislopdev.github.io/the-day-i-was-born', 80, canvas.height - 80)
+
+  try {
+    return canvas.toDataURL('image/png')
+  } catch {
+    return null
+  }
 }
 
 /** Draw a simple share card to a canvas. Returns null if canvas unavailable. */
@@ -35,63 +156,13 @@ export function renderShareCard(
 ): void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-
-  const w = canvas.width
-  const h = canvas.height
-  const light = opts.theme === 'light'
-
-  const bg = light ? '#f3e6d0' : '#1a1510'
-  const ink = light ? '#2c2416' : '#f0e2cc'
-  const accent = light ? '#8b5a2b' : '#d4a574'
-
-  ctx.fillStyle = bg
-  ctx.fillRect(0, 0, w, h)
-
-  // paper grain bands
-  ctx.globalAlpha = 0.06
-  for (let y = 0; y < h; y += 4) {
-    ctx.fillStyle = y % 8 === 0 ? '#000' : '#fff'
-    ctx.fillRect(0, y, w, 2)
-  }
-  ctx.globalAlpha = 1
-
-  ctx.strokeStyle = accent
-  ctx.lineWidth = 3
-  ctx.strokeRect(24, 24, w - 48, h - 48)
-
-  ctx.fillStyle = ink
-  ctx.font = '700 42px "Cormorant Garamond", Georgia, serif'
-  ctx.fillText(opts.brand, 48, 100)
-
-  ctx.fillStyle = accent
-  ctx.font = 'italic 22px "Source Serif 4", Georgia, serif'
-  ctx.fillText(opts.slogan, 48, 140)
-
-  let y = 210
-  ctx.fillStyle = ink
-  ctx.font = '600 28px "Source Serif 4", Georgia, serif'
-  if (opts.includeFullDate && opts.displayDate) {
-    ctx.fillText(opts.displayDate, 48, y)
-    y += 48
-  } else if (opts.includeYearOnly && opts.birthYear != null) {
-    ctx.fillText(`Class of ${opts.birthYear}`, 48, y)
-    y += 48
-  }
-
-  if (opts.highlight) {
-    ctx.font = '400 20px "IBM Plex Sans", sans-serif'
-    const words = opts.highlight.split(' ')
-    let line = ''
-    for (const word of words) {
-      const test = line ? `${line} ${word}` : word
-      if (ctx.measureText(test).width > w - 96) {
-        ctx.fillText(line, 48, y)
-        y += 28
-        line = word
-      } else {
-        line = test
-      }
-    }
-    if (line) ctx.fillText(line, 48, y)
-  }
+  canvas.width = 1080
+  canvas.height = 1350
+  void renderPoster(canvas, {
+    dateLabel: opts.displayDate ?? '',
+    weekday: '',
+    facts: opts.highlight ? [opts.highlight] : [],
+    hideYear: !opts.includeFullDate && !opts.includeYearOnly,
+    format: 'portrait',
+  })
 }

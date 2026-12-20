@@ -15,29 +15,37 @@ export function useHistoryForDate(date: Date | null) {
       return
     }
 
-    let cancelled = false
+    const controller = new AbortController()
     setLoading(true)
     setError(null)
+    setBundle(null)
 
-    fetchHistoryForDate(date)
+    fetchHistoryForDate(date, {
+      signal: controller.signal,
+      onProgress: (partial) => {
+        if (controller.signal.aborted) return
+        setBundle(partial)
+        if (partial.items.length) setLoading(false)
+      },
+    })
       .then((result) => {
-        if (cancelled) return
+        if (controller.signal.aborted) return
         setBundle(result)
         if (!result.items.length && result.errors.length) {
           setError(result.errors.map((e) => `${e.provider}: ${e.message}`).join('; '))
         }
       })
       .catch((err: unknown) => {
-        if (cancelled) return
+        if (controller.signal.aborted) return
         setError(err instanceof Error ? err.message : 'Failed to load history')
         setBundle(null)
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!controller.signal.aborted) setLoading(false)
       })
 
     return () => {
-      cancelled = true
+      controller.abort()
     }
   }, [date])
 

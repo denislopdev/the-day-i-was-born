@@ -37,7 +37,15 @@ export function useBirthDate(initial?: string) {
     return true
   }, [])
 
+  const remember = useCallback((value: string) => {
+    try {
+      localStorage.setItem(KEY, value)
+    } catch {
+      // ignore
+    }
+  }, [])
+
   const date = iso ? parseBirthDate(iso) : null
 
-  return { iso, date, error, setDate }
+  return { iso, date, error, setDate, remember }
 }
