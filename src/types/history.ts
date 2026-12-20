@@ -34,6 +34,8 @@ export type HistoryMedia = {
 export type HistoryPlace = {
   query?: string
   label?: string
+  city?: string
+  country?: string
   lat?: number
   lng?: number
   /** How confident the coordinates are. */
@@ -81,4 +83,27 @@ export type AgeBreakdown = {
   totalMonthsApprox: number
   nextBirthday: string
   daysUntilNextBirthday: number
+  nextMilestoneBirthday: number | null
+  yearsUntilMilestone: number | null
+}
+
+/** Normalized story event used by presentation. Coordinates only when verified. */
+export type StoryEvent = {
+  id: string
+  date: string
+  datePrecision: 'day'
+  title: string
+  description: string
+  category: string
+  city?: string
+  country?: string
+  latitude?: number
+  longitude?: number
+  distanceKm?: number
+  imageUrl?: string
+  imageCaption?: string
+  imageCredit?: string
+  imageLicense?: string
+  sourceName: string
+  sourceUrl?: string
 }

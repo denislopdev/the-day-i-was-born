@@ -33,4 +33,27 @@ describe('wikipediaActionProvider', () => {
     expect(result.items[1].year).toBe(2000)
     expect(result.items[2].precision).toBe('anniversary')
   })
+
+  it('keeps reading events across h3 era subsections', async () => {
+    const html = `
+      <h2 id="Events">Events</h2>
+      <h3>Pre-1600</h3>
+      <ul><li>42 BC – The Roman Senate deifies Julius Caesar after his death.</li></ul>
+      <h3>1901–present</h3>
+      <ul><li><a href="/wiki/2000">2000</a> &#8211; Millennium celebrations take place around the world.</li></ul>
+      <h2 id="Births">Births</h2>
+      <ul><li>short</li></ul>
+    `
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ parse: { title: 'January_1', text: { '*': html } } }),
+      })),
+    )
+    const result = await wikipediaActionProvider.fetchForDate(new Date(2000, 0, 1))
+    const exact = result.items.find((i) => i.year === 2000)
+    expect(exact?.precision).toBe('exact-date')
+    expect(exact?.title).toMatch(/Millennium/)
+  })
 })

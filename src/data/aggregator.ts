@@ -38,31 +38,69 @@ function mergeItems(groups: HistoryItem[][]): HistoryItem[] {
   return sortByPrecisionThenYear(out)
 }
 
+export type FetchHistoryOptions = {
+  skipCache?: boolean
+  providers?: HistoryProvider[]
+  signal?: AbortSignal
+  onProgress?: (bundle: HistoryBundle) => void
+}
+
+function snapshot(
+  date: Date,
+  items: HistoryItem[],
+  used: string[],
+  errors: Array<{ provider: string; message: string }>,
+): HistoryBundle {
+  return {
+    date: toIsoDate(date),
+    fetchedAt: new Date().toISOString(),
+    items,
+    providers: [...new Set(used)],
+    errors,
+  }
+}
+
 export async function fetchHistoryForDate(
   date: Date,
-  options?: { skipCache?: boolean; providers?: HistoryProvider[] },
+  options?: FetchHistoryOptions,
 ): Promise<HistoryBundle> {
   const iso = toIsoDate(date)
   const cacheKey = `history:${iso}`
   if (!options?.skipCache) {
     const cached = cacheGet<HistoryBundle>(cacheKey)
-    if (cached) return cached
+    if (cached) {
+      options?.onProgress?.(cached)
+      return cached
+    }
   }
 
   const providers = options?.providers ?? primaryProviders
-  const results = await Promise.all(providers.map((p) => p.fetchForDate(date)))
+  const collected: HistoryItem[][] = providers.map(() => [])
+  const errors: Array<{ provider: string; message: string }> = []
+  const used: string[] = []
 
-  let items = mergeItems(results.map((r) => r.items))
-  const errors = results
-    .filter((r) => r.error)
-    .map((r) => ({ provider: r.provider, message: r.error! }))
-  const used = results.filter((r) => r.items.length > 0).map((r) => r.provider)
-
-  // Fallback: Wikipedia Action API only when primary anniversary/exact feeds are empty.
-  const hasDayFeed = items.some(
-    (i) => i.precision === 'anniversary' || i.precision === 'exact-date',
+  await Promise.all(
+    providers.map(async (provider, index) => {
+      if (options?.signal?.aborted) return
+      const result = await provider.fetchForDate(date)
+      if (options?.signal?.aborted) return
+      collected[index] = result.items
+      if (result.error) errors.push({ provider: result.provider, message: result.error })
+      if (result.items.length > 0) used.push(result.provider)
+      options?.onProgress?.(snapshot(date, mergeItems(collected), used, errors))
+    }),
   )
-  if (!hasDayFeed) {
+
+  if (options?.signal?.aborted) {
+    return snapshot(date, mergeItems(collected), used, errors)
+  }
+
+  let items = mergeItems(collected)
+  const selectedYear = date.getFullYear()
+  const hasExactDay = items.some(
+    (i) => i.precision === 'exact-date' && i.year === selectedYear && i.category !== 'births',
+  )
+  if (!hasExactDay && !options?.providers) {
     const fallback = await wikipediaActionProvider.fetchForDate(date)
     if (fallback.items.length) {
       items = mergeItems([items, fallback.items])
@@ -72,14 +110,9 @@ export async function fetchHistoryForDate(
     }
   }
 
-  const bundle: HistoryBundle = {
-    date: iso,
-    fetchedAt: new Date().toISOString(),
-    items,
-    providers: [...new Set(used)],
-    errors,
-  }
+  const bundle = snapshot(date, items, used, errors)
   cacheSet(cacheKey, bundle)
+  options?.onProgress?.(bundle)
   return bundle
 }
 

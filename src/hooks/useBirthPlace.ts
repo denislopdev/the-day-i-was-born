@@ -7,6 +7,9 @@ const KEY = 'tdiwb:birth-place'
 export type BirthPlace = {
   query: string
   label: string
+  city?: string
+  region?: string
+  country?: string
   lat: number
   lng: number
   precision: 'exact' | 'approx' | 'picked'
@@ -64,6 +67,9 @@ export function useBirthPlace() {
       const next: BirthPlace = {
         query: q,
         label: result.label,
+        city: result.city,
+        region: result.region,
+        country: result.country,
         lat: result.lat,
         lng: result.lng,
         precision: result.precision,

@@ -1,3 +1,4 @@
+import { lookupCityExact } from './cities'
 import { lookupCityCoords } from './cityCoords'
 import type { LatLng } from './geo'
 import { isValidLatLng } from './geo'
@@ -13,6 +14,9 @@ type CacheEntry = {
 
 export type GeocodeResult = LatLng & {
   label: string
+  city?: string
+  region?: string
+  country?: string
   precision: 'exact' | 'approx'
 }
 
@@ -61,6 +65,22 @@ export async function geocodePlace(query: string): Promise<GeocodeResult | null>
   const hit = store[key]
   if (hit && Date.now() - hit.at < 1000 * 60 * 60 * 24 * 30) {
     return hit.result
+  }
+
+  const gazetteer = await lookupCityExact(q)
+  if (gazetteer) {
+    const result: GeocodeResult = {
+      lat: gazetteer.lat,
+      lng: gazetteer.lng,
+      label: gazetteer.label,
+      city: gazetteer.city,
+      region: gazetteer.region,
+      country: gazetteer.country,
+      precision: 'exact',
+    }
+    store[key] = { query: q, result, at: Date.now() }
+    writeCache(store)
+    return result
   }
 
   const local = lookupCityCoords(q)

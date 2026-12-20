@@ -82,7 +82,7 @@ export const wikipediaYearProvider: HistoryProvider = {
       const page = `${month}_${year}`
       const url =
         `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(page)}` +
-        `&prop=text&section=0&format=json&origin=*`
+        `&prop=text&section=0&format=json&origin=*&redirects=1`
       const res = await fetchWithTimeout(
         url,
         {

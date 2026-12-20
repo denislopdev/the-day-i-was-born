@@ -4,8 +4,8 @@
  */
 export const siteConfig = {
   title: 'The Day I Was Born',
-  slogan: 'The world on the day you arrived.',
-  subtitle: 'Discover what happened in the world on the day you arrived.',
+  slogan: 'What was happening in the world on the day you arrived?',
+  subtitle: 'What was happening in the world on the day you arrived?',
   author: 'Denis Lop',
   githubOwner: 'denislopdev',
   githubRepo: 'the-day-i-was-born',
@@ -15,7 +15,7 @@ export const siteConfig = {
   donationUrl: '' as string,
   donationLabel: 'Support this project',
   locale: 'en',
-  defaultTheme: 'dark' as 'light' | 'dark',
+  defaultTheme: 'light' as 'light' | 'dark',
   cacheTtlMs: 1000 * 60 * 60 * 24, // 24 hours
   privacyNote:
     'Your birth date stays on this device. We never send it to a server or analytics.',

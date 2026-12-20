@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractDaySectionHtml } from './wikipedia-month'
+import { extractDaySectionHtml, extractYearPageDayHtml } from './wikipedia-month'
 
 describe('extractDaySectionHtml', () => {
   it('pulls only the matching day section from mw-heading markup', () => {
@@ -16,5 +16,34 @@ describe('extractDaySectionHtml', () => {
     expect(section).toContain('Eniwetok')
     expect(section).not.toContain('Wrong day')
     expect(section).not.toContain('Next day')
+  })
+
+  it('reads only the nested list for a day on a year page', () => {
+    const html = `
+      <h3 id="January">January</h3>
+      <ul>
+        <li><a href="/wiki/January_1">January 1</a>
+          <ul><li>Millennium celebrations are held around the world.</li></ul>
+        </li>
+        <li><a href="/wiki/January_2">January 2</a>
+          <ul><li>Next day must not appear in the January 1 extract.</li></ul>
+        </li>
+      </ul>
+    `
+    const section = extractYearPageDayHtml(html, 'January', 1)
+    expect(section).toContain('Millennium celebrations')
+    expect(section).not.toContain('Next day')
+  })
+
+  it('does not borrow the next date list when a day has no nested events', () => {
+    const html = `
+      <ul>
+        <li><a href="/wiki/February_29">February 29</a></li>
+        <li><a href="/wiki/March_10">March 10</a>
+          <ul><li>NASDAQ reaches an all-time high.</li></ul>
+        </li>
+      </ul>
+    `
+    expect(extractYearPageDayHtml(html, 'February', 29)).toBeNull()
   })
 })
