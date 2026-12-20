@@ -84,5 +84,11 @@ export function pickHighlight(items: HistoryItem[]): HistoryItem | null {
   const events = items.filter((i) => i.category !== 'births' && i.category !== 'deaths')
   const pool = events.length ? events : items
   if (!pool.length) return null
-  return [...pool].sort((a, b) => interestScore(b) - interestScore(a))[0] ?? null
+  return (
+    [...pool].sort((a, b) => {
+      const photo = Number(Boolean(b.media?.url)) - Number(Boolean(a.media?.url))
+      if (photo !== 0) return photo
+      return interestScore(b) - interestScore(a)
+    })[0] ?? null
+  )
 }

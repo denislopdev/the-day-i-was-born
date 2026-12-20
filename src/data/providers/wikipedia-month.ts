@@ -90,7 +90,33 @@ export function extractYearPageDayHtml(
   return nested?.[1] ?? null
 }
 
-function mapSectionItems(
+const SKIP_WIKI =
+  /^(File|Category|Help|Special|Template|Wikipedia|Portal):/i
+
+export function firstArticleUrl(html: string): string | undefined {
+  const re = /href="(\/wiki\/[^"#]+)"/gi
+  let match: RegExpExecArray | null
+  while ((match = re.exec(html))) {
+    const path = match[1]
+    const title = decodeURIComponent(path.slice('/wiki/'.length))
+    if (SKIP_WIKI.test(title)) continue
+    if (/^\d{3,4}$/.test(title)) continue
+    if (
+      /^(January|February|March|April|May|June|July|August|September|October|November|December)(_\d{1,2}(,_?\d{3,4})?)?$/i.test(
+        title,
+      )
+    ) {
+      continue
+    }
+    if (/_\d{4}$/.test(title) && /^(January|February|March|April|May|June|July|August|September|October|November|December)_/i.test(title)) {
+      continue
+    }
+    return `https://en.wikipedia.org${path}`
+  }
+  return undefined
+}
+
+export function itemsFromDaySection(
   sectionHtml: string,
   date: Date,
   pageUrl: string,
@@ -102,7 +128,8 @@ function mapSectionItems(
   let match: RegExpExecArray | null
   let index = 0
   while ((match = liRe.exec(sectionHtml)) && items.length < 24) {
-    const raw = cleanListText(match[1])
+    const html = match[1]
+    const raw = cleanListText(html)
     if (raw.length < 24) continue
     const died = /^(died|deaths?)\s*:/i.test(raw)
     const born = /^(born|births?)\s*:/i.test(raw)
@@ -112,16 +139,23 @@ function mapSectionItems(
       const sameDay = new RegExp(`^${monthName(date)}\\s+${date.getDate()}\\b`, 'i')
       if (!sameDay.test(title)) continue
     }
+    const articleUrl = firstArticleUrl(html)
+    const previous = items[items.length - 1]
+    if (!articleUrl && !born && !died && previous && previous.category === 'events') {
+      previous.summary = [previous.summary || previous.title, title].join(' ')
+      continue
+    }
     items.push({
       id: `wikipedia-month:${category}:${year}-${mm}-${dd}:${index}`,
       title,
+      summary: title,
       year,
       month: Number(mm),
       day: Number(dd),
       precision: 'exact-date',
       category,
       source: 'Wikipedia month chronicle',
-      sourceUrl: pageUrl,
+      sourceUrl: articleUrl ?? pageUrl,
     })
     index += 1
   }
@@ -176,7 +210,7 @@ export const wikipediaMonthProvider: HistoryProvider = {
       const resolvedUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(resolvedTitle.replace(/ /g, '_'))}`
       return {
         provider: 'wikipedia-month',
-        items: mapSectionItems(section, date, resolvedUrl),
+        items: itemsFromDaySection(section, date, resolvedUrl),
       }
     } catch (err) {
       return {

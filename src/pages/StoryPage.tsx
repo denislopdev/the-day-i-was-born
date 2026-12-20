@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { BirthPlace } from '../hooks/useBirthPlace'
+import { useEnrichedItems } from '../hooks/useEnrichedItems'
 import { useFavorites } from '../hooks/useFavorites'
 import { useHistoryForDate } from '../hooks/useHistoryForDate'
 import { fetchBillboardForDate, type ChartHit } from '../data/providers/charts'
@@ -7,7 +8,7 @@ import { fetchFilmsForDate, type FilmHit } from '../data/providers/films'
 import { fetchHistoricalWeather, type HistoricalWeather } from '../data/providers/weather'
 import { t } from '../i18n'
 import { computeAge } from '../lib/age'
-import { formatDisplayDate, toIsoDate } from '../lib/dates'
+import { formatDisplayDate, formatLongDate, toIsoDate } from '../lib/dates'
 import {
   filterExactDateItems,
   isOtherYearAnniversaryBirth,
@@ -20,7 +21,7 @@ import type { HistoryItem } from '../types/history'
 import { MoonMark } from '../components/results/MoonMark'
 import { ReadMore } from '../components/results/ReadMore'
 import { ShareSheet } from '../components/results/ShareSheet'
-import { StoryEvent } from '../components/results/StoryEvent'
+import { StoryEvent, type StoryLayout } from '../components/results/StoryEvent'
 import { TimeTravel } from '../components/results/TimeTravel'
 import { Seo } from '../components/seo/Seo'
 
@@ -34,6 +35,21 @@ type Props = {
   openEventId?: string | null
 }
 
+function placeLabel(place: BirthPlace): string {
+  if (place.city && place.country) {
+    const region = place.region && place.region !== place.city ? `, ${place.region}` : ''
+    return `${place.city}${region}, ${place.country}`
+  }
+  return place.label
+}
+
+function layoutFor(index: number, hasPhoto: boolean, person = false): StoryLayout {
+  if (person) return hasPhoto ? (index % 2 === 0 ? 'split' : 'split-reverse') : 'person'
+  if (!hasPhoto) return 'text'
+  if (index % 3 === 0) return 'photo'
+  return index % 2 === 0 ? 'split' : 'split-reverse'
+}
+
 export function StoryPage({
   date,
   place,
@@ -45,7 +61,7 @@ export function StoryPage({
 }: Props) {
   const m = t()
   const iso = toIsoDate(date)
-  const selected = selectedDayFromDate(date)
+  const selected = useMemo(() => selectedDayFromDate(date), [date])
   const { bundle, loading, error, reload } = useHistoryForDate(date)
   const { toggle, has } = useFavorites()
   const [travel, setTravel] = useState(playTravel)
@@ -88,20 +104,29 @@ export function StoryPage({
     return filterExactDateItems(bundle.items, selected)
   }, [bundle, selected])
 
+  const enriched = useEnrichedItems(exact)
+
   const ranked = useMemo(
     () =>
       rankByBirthplace(
-        exact.filter((i) => i.category !== 'births'),
+        enriched.filter((i) => i.category !== 'births'),
         place
           ? { lat: place.lat, lng: place.lng, city: place.city, country: place.country }
           : null,
       ),
-    [exact, place],
+    [enriched, place],
   )
 
   const births = useMemo(
-    () => exact.filter((i) => i.category === 'births'),
-    [exact],
+    () =>
+      enriched.filter(
+        (i) =>
+          i.category === 'births' &&
+          i.year === selected.year &&
+          (i.month == null || i.month === selected.month) &&
+          (i.day == null || i.day === selected.day),
+      ),
+    [enriched, selected],
   )
 
   const near = ranked.filter((i) =>
@@ -122,12 +147,13 @@ export function StoryPage({
   const age = computeAge(date)
   const weekday = date.toLocaleDateString('en-US', { weekday: 'long' })
   const display = formatDisplayDate(date)
+  const longDate = formatLongDate(date)
 
   useEffect(() => {
-    if (!openEventId || !bundle) return
-    const found = bundle.items.find((i) => i.id === openEventId)
+    if (!openEventId || !enriched.length) return
+    const found = enriched.find((i) => i.id === openEventId) ?? bundle?.items.find((i) => i.id === openEventId)
     if (found) setReading(found)
-  }, [openEventId, bundle])
+  }, [openEventId, enriched, bundle])
 
   const openShare = (item?: RankedItem | HistoryItem) => {
     setSharing({
@@ -146,27 +172,32 @@ export function StoryPage({
     )
   }
 
+  const featured = highlight
+    ? ranked.find((i) => i.id === highlight.id) ?? { ...highlight, proximity: 'unknown' as const }
+    : null
+
   return (
     <>
       <Seo title={m.seo.dayTitle.replace('{date}', display)} path={`/?date=${iso}`} />
       <article className="story">
         <header className="story__intro">
-          <h1>{display}</h1>
-          {place ? <p className="story__place">{place.label}</p> : null}
+          <p className="story__weekday">{weekday}</p>
+          <h1>{longDate}</h1>
+          {place ? <p className="story__place">{placeLabel(place)}</p> : null}
           <p className="story__began">{m.storyBegan}</p>
-          <button type="button" className="text-link" onClick={onChangeDate}>
+          <button type="button" className="story__change" onClick={onChangeDate}>
             {m.ctaChangeDate}
           </button>
         </header>
 
-        {highlight ? (
+        {featured ? (
           <StoryEvent
-            item={ranked.find((i) => i.id === highlight.id) ?? { ...highlight, proximity: 'unknown' }}
-            featured
-            favorited={has(highlight.id)}
-            onRead={() => setReading(highlight)}
-            onShare={() => openShare(highlight)}
-            onSave={() => toggle(highlight)}
+            item={featured}
+            layout="featured"
+            favorited={has(featured.id)}
+            onRead={() => setReading(featured)}
+            onShare={() => openShare(featured)}
+            onSave={() => toggle(featured)}
           />
         ) : null}
 
@@ -183,15 +214,16 @@ export function StoryPage({
           <p className="story__status">{m.emptyDay}</p>
         ) : null}
 
-        {place && near.length ? (
+        {place && near.filter((i) => i.id !== highlight?.id).length ? (
           <section className="story__section">
             <h2>{m.nearTitle}</h2>
             {near
               .filter((i) => i.id !== highlight?.id)
-              .map((item) => (
+              .map((item, index) => (
                 <StoryEvent
                   key={item.id}
                   item={item}
+                  layout={layoutFor(index, Boolean(item.media?.url))}
                   favorited={has(item.id)}
                   onRead={() => setReading(item)}
                   onShare={() => openShare(item)}
@@ -206,10 +238,11 @@ export function StoryPage({
             <h2>{m.worldTitle}</h2>
             {world
               .filter((i) => i.id !== highlight?.id)
-              .map((item) => (
+              .map((item, index) => (
                 <StoryEvent
                   key={item.id}
                   item={item}
+                  layout={layoutFor(index, Boolean(item.media?.url))}
                   favorited={has(item.id)}
                   onRead={() => setReading(item)}
                   onShare={() => openShare(item)}
@@ -222,10 +255,11 @@ export function StoryPage({
         {births.length ? (
           <section className="story__section">
             <h2>{m.bornTitle}</h2>
-            {births.map((item) => (
+            {births.map((item, index) => (
               <StoryEvent
                 key={item.id}
                 item={{ ...item, proximity: 'unknown' }}
+                layout={layoutFor(index, Boolean(item.media?.url), true)}
                 favorited={has(item.id)}
                 onRead={() => setReading(item)}
                 onShare={() => openShare(item)}
@@ -281,17 +315,17 @@ export function StoryPage({
           <section className="story__section story__quiet">
             <h2>{m.moviesTitle}</h2>
             <p className="muted">{m.moviesLead}</p>
-            <ul className="plain-list">
+            <div className="story-people">
               {films.map((film) => (
-                <li key={film.sourceUrl + film.title}>
+                <p key={film.sourceUrl + film.title}>
                   <a href={film.sourceUrl} target="_blank" rel="noopener noreferrer">
                     {film.title}
                   </a>
                   {film.country ? ` · ${film.country}` : ''}
                   {` · ${film.releaseDate}`}
-                </li>
+                </p>
               ))}
-            </ul>
+            </div>
           </section>
         ) : null}
 
@@ -355,10 +389,15 @@ export function StoryPage({
             </button>
             {showOtherBirths
               ? otherBirths.slice(0, 12).map((item) => (
-                  <p key={item.id}>
-                    {item.title}
-                    {item.year ? ` (${item.year})` : ''}
-                  </p>
+                  <article key={item.id} className="story-event story-event--person">
+                    <div className="story-event__body">
+                      <h3>{item.title.split(',')[0]}</h3>
+                      <p className="story-event__lede">
+                        {item.title}
+                        {item.year ? ` · ${item.year}` : ''}
+                      </p>
+                    </div>
+                  </article>
                 ))
               : null}
           </section>

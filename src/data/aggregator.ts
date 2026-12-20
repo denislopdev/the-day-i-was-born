@@ -1,6 +1,7 @@
 import { cacheGet, cacheSet } from '../lib/cache'
 import { sortByPrecisionThenYear } from '../lib/precision'
 import { toIsoDate } from '../lib/dates'
+import { collapseRelatedItems } from '../lib/related'
 import type { HistoryBundle, HistoryItem } from '../types/history'
 import { locProvider } from './providers/loc'
 import { offlineProvider } from './providers/offline'
@@ -35,7 +36,7 @@ function mergeItems(groups: HistoryItem[][]): HistoryItem[] {
       out.push(item)
     }
   }
-  return sortByPrecisionThenYear(out)
+  return collapseRelatedItems(sortByPrecisionThenYear(out))
 }
 
 export type FetchHistoryOptions = {
@@ -65,7 +66,7 @@ export async function fetchHistoryForDate(
   options?: FetchHistoryOptions,
 ): Promise<HistoryBundle> {
   const iso = toIsoDate(date)
-  const cacheKey = `history:${iso}`
+  const cacheKey = `history:v2:${iso}`
   if (!options?.skipCache) {
     const cached = cacheGet<HistoryBundle>(cacheKey)
     if (cached) {

@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import type { HistoryItem } from '../../types/history'
+import { isLikelyPhotograph } from '../../lib/media'
+import { eventHeadline, fullSourceText } from '../../lib/present'
 import { t } from '../../i18n'
 import { SafeImage } from './SafeImage'
 
@@ -10,6 +12,9 @@ type Props = {
 
 export function ReadMore({ item, onClose }: Props) {
   const m = t()
+  const photo =
+    item.media?.url && isLikelyPhotograph(item.media.url, item.media.caption) ? item.media : undefined
+  const body = fullSourceText(item)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -26,16 +31,15 @@ export function ReadMore({ item, onClose }: Props) {
         <button type="button" className="modal__close" onClick={onClose} aria-label={m.close}>
           ×
         </button>
-        {item.media?.url ? (
-          <SafeImage src={item.media.url} alt={item.media.caption || item.title} />
-        ) : null}
+        {photo ? <SafeImage src={photo.url} alt={photo.caption || eventHeadline(item)} /> : null}
         {item.place?.label ? <p className="kicker">{item.place.label}</p> : null}
-        <h2 id="read-more-title">{item.title}</h2>
-        {item.summary ? <p>{item.summary}</p> : null}
-        {item.media?.credit ? (
+        <h2 id="read-more-title">{eventHeadline(item)}</h2>
+        <p>{body}</p>
+        {item.summary && item.summary !== body && !body.includes(item.summary) ? <p>{item.summary}</p> : null}
+        {photo?.credit ? (
           <p className="credit">
-            {item.media.credit}
-            {item.media.license?.name ? ` · ${item.media.license.name}` : ''}
+            {photo.credit}
+            {photo.license?.name ? ` · ${photo.license.name}` : ''}
           </p>
         ) : null}
         {item.sourceUrl ? (

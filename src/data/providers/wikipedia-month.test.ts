@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { extractDaySectionHtml, extractYearPageDayHtml } from './wikipedia-month'
+import {
+  extractDaySectionHtml,
+  extractYearPageDayHtml,
+  firstArticleUrl,
+  itemsFromDaySection,
+} from './wikipedia-month'
 
 describe('extractDaySectionHtml', () => {
   it('pulls only the matching day section from mw-heading markup', () => {
@@ -45,5 +50,21 @@ describe('extractDaySectionHtml', () => {
       </ul>
     `
     expect(extractYearPageDayHtml(html, 'February', 29)).toBeNull()
+  })
+
+  it('keeps the linked article and folds an unlinked continuation into the previous event', () => {
+    const html = `
+      <ul>
+        <li><a href="/wiki/Apollo_11">Apollo 11</a> landed on the Moon.</li>
+        <li>At the time of the landing, the crew was far from Earth.</li>
+        <li>Born: <a href="/wiki/Josh_Holloway">Josh Holloway</a>, American TV actor</li>
+      </ul>
+    `
+    expect(firstArticleUrl(html)).toBe('https://en.wikipedia.org/wiki/Apollo_11')
+    const items = itemsFromDaySection(html, new Date(1969, 6, 20), 'https://en.wikipedia.org/wiki/July_1969')
+    expect(items).toHaveLength(2)
+    expect(items[0]?.sourceUrl).toBe('https://en.wikipedia.org/wiki/Apollo_11')
+    expect(items[0]?.summary).toMatch(/far from Earth/)
+    expect(items[1]?.category).toBe('births')
   })
 })
