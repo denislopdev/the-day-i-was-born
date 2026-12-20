@@ -28,6 +28,8 @@ export type HistoryMedia = {
   credit?: string
   license?: MediaLicense
   sourcePageUrl?: string
+  /** Year the photograph was taken, only when a source states it. */
+  takenYear?: number
 }
 
 /** Optional map location — only set when geocoded or provided; never invented. */

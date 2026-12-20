@@ -327,8 +327,10 @@ select {
 
 .story__intro h1 {
   margin: 0.35rem 0 0.7rem;
+  max-width: 100%;
   font-size: clamp(2.6rem, 6.2vw, 4.8rem);
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .story__place {
@@ -596,10 +598,18 @@ select {
   .story {
     width: min(100% - 1.4rem, var(--wide));
     padding-top: 4.8rem;
+    overflow-x: clip;
+  }
+
+  .story__intro,
+  .story__intro h1 {
+    max-width: 100%;
   }
 
   .story__intro h1 {
-    font-size: clamp(2.3rem, 11vw, 3.4rem);
+    font-size: clamp(1.55rem, 6.6vw, 2.35rem);
+    line-height: 1.15;
+    padding-inline: 0.15rem;
   }
 
   .story-event--split,

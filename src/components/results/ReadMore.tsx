@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { HistoryItem } from '../../types/history'
-import { isLikelyPhotograph } from '../../lib/media'
+import { isLikelyPhotograph, photoCreditLine } from '../../lib/media'
 import { eventHeadline, fullSourceText } from '../../lib/present'
 import { t } from '../../i18n'
 import { SafeImage } from './SafeImage'
@@ -36,12 +36,7 @@ export function ReadMore({ item, onClose }: Props) {
         <h2 id="read-more-title">{eventHeadline(item)}</h2>
         <p>{body}</p>
         {item.summary && item.summary !== body && !body.includes(item.summary) ? <p>{item.summary}</p> : null}
-        {photo?.credit ? (
-          <p className="credit">
-            {photo.credit}
-            {photo.license?.name ? ` · ${photo.license.name}` : ''}
-          </p>
-        ) : null}
+        {photo ? <p className="credit">{photoCreditLine(item, photo)}</p> : null}
         {item.sourceUrl ? (
           <p>
             <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">

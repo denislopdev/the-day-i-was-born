@@ -1,6 +1,6 @@
 import type { RankedItem } from '../../lib/rank'
 import { formatDistanceKm } from '../../lib/geo'
-import { isLikelyPhotograph } from '../../lib/media'
+import { isLikelyPhotograph, photoCreditLine } from '../../lib/media'
 import { eventHeadline, eventLede } from '../../lib/present'
 import { t } from '../../i18n'
 import { SafeImage } from './SafeImage'
@@ -58,12 +58,7 @@ export function StoryEvent({
             alt={photo.caption || headline}
           />
           {photo.caption || photo.credit ? (
-            <figcaption className="credit">
-              {photo.caption ? `${photo.caption.replace(/_/g, ' ')}. ` : ''}
-              {photo.credit}
-              {photo.license?.name ? ` · ${photo.license.name}` : ''}
-              {item.year ? ` · ${item.year}` : ''}
-            </figcaption>
+            <figcaption className="credit">{photoCreditLine(item, photo)}</figcaption>
           ) : null}
         </figure>
       ) : null}

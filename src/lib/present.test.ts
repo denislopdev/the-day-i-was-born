@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HistoryItem } from '../types/history'
 import { eventHeadline, eventLede, personName, titlesLookRelated } from './present'
-import { isLikelyPhotograph } from './media'
+import { isLikelyPhotograph, photoCreditLine } from './media'
 
 const wall: HistoryItem = {
   id: 'wall',
@@ -60,5 +60,15 @@ describe('present', () => {
     expect(isLikelyPhotograph('https://upload.wikimedia.org/wikipedia/commons/a/a1/Aldrin.jpg', 'Buzz Aldrin')).toBe(
       true,
     )
+  })
+
+  it('does not label an undated birth portrait with the birth year', () => {
+    const line = photoCreditLine(birth, {
+      url: 'https://example.com/diehl.jpg',
+      caption: 'David Diehl',
+      credit: 'Wikimedia Commons / Wikipedia',
+    })
+    expect(line).toMatch(/Portrait, photograph year unknown/)
+    expect(line).not.toMatch(/1980/)
   })
 })
